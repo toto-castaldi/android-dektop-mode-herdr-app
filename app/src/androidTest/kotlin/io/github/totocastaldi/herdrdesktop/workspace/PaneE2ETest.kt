@@ -4,6 +4,7 @@ import android.app.ActivityOptions
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Paint
 import android.os.SystemClock
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
@@ -41,6 +42,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
 import io.github.totocastaldi.herdrdesktop.terminal.CellWidth
 import io.github.totocastaldi.herdrdesktop.terminal.FrameObserver
 import io.github.totocastaldi.herdrdesktop.terminal.ScreenSnapshot
+import io.github.totocastaldi.herdrdesktop.terminal.TerminalFonts
 import io.github.totocastaldi.herdrdesktop.terminal.TerminalSession
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -146,6 +148,42 @@ class PaneE2ETest {
         pasteFromClipboard(target, tag, first.terminal!!, s1)
         menuSplitsAndCloses(target, first, s1)
         mouseReporting(target, tag, first.terminal!!, s1)
+    }
+
+    /**
+     * BUG-004: the symbols coding agents draw reach their cells and the terminal fonts have a glyph for each;
+     * then Claude Code in bypass permissions mode shows `⏵⏵` in its status line (held on screen with
+     * `-e wsPauseMillis` for a screenshot). The drawing itself is covered by `CellPainterGlyphTest`.
+     */
+    @Test
+    fun agentSymbolsAreDrawnWithAFontThatHasThem() {
+        assumeTrue("wsHost and wsUser not given", host != null && user != null)
+        val target = connect()
+        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        awaitTab(target) { PaneLayout.leaves(it.root).size == 1 }
+        val first = PaneLayout.leaves(tab(target).root).single()
+        val session = awaitSession { it.screenText().isNotBlank() }
+        rule.onNodeWithTag("terminal-${first.id}").performClick()
+        type("clear; printf '${utf8Escaped(AGENT_SYMBOLS)}\\n'\n")
+        rule.waitUntil(TIMEOUT_MILLIS) { session.snapshot().findLine(AGENT_SYMBOLS) != null }
+        val screen = session.snapshot()
+        val (column, row) = screen.findLine(AGENT_SYMBOLS)!!
+        val paint = Paint().apply { typeface = TerminalFonts.get(app.assets).regular }
+        AGENT_SYMBOLS.forEachIndexed { i, symbol ->
+            assertEquals(symbol.toString(), screen.cell(column + i, row).text)
+            assertEquals(CellWidth.NARROW, screen.cell(column + i, row).width)
+            assertTrue("no glyph for $symbol", paint.hasGlyph(symbol.toString()))
+        }
+        step()
+
+        type("clear; claude --dangerously-skip-permissions\n")
+        rule.waitUntil(AGENT_TIMEOUT_MILLIS) { session.screenText().contains("bypass permissions on") }
+        assertTrue(session.snapshot().rows().any { it.contains("⏵⏵ bypass permissions on") })
+        step()
+        repeat(2) {
+            key(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
+            Thread.sleep(SHORT_PAUSE_MILLIS)
+        }
     }
 
     /** A drag over a word selects it; Copia in the context menu puts it in the clipboard. */
@@ -552,6 +590,9 @@ class PaneE2ETest {
 
     private companion object {
         const val NAME = "pane-e2e"
+
+        /** Symbols Claude Code draws in its interface, one narrow cell each (BUG-004). */
+        const val AGENT_SYMBOLS = "⏵⏸✻✳✶✢·⎿●❯↓⇆✽⏺⎯"
         const val KEY_ALIAS = "e2e-workspace"
         const val TIMEOUT_MILLIS = 40_000L
         const val AGENT_TIMEOUT_MILLIS = 60_000L

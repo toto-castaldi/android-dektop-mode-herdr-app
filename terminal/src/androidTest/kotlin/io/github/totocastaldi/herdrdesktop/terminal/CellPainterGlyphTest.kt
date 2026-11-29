@@ -4,7 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import org.junit.Assert.assertEquals
+import kotlin.math.abs
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,16 +30,19 @@ class CellPainterGlyphTest {
     @Test
     fun aGraphemeNoFontHasIsDrawnAsTheReplacementCharacter() {
         // U+0378 is unassigned: no font has it.
-        val unknown = draw("͸")
+        val unknown = draw("\u0378")
 
-        assertTrue(unknown.sameAs(draw("�")))
+        assertTrue(unknown.sameAs(draw("\uFFFD")))
         assertTrue(!inked(unknown, cell.widthPx + 1, cell.widthPx * COLUMNS))
     }
 
     @Test
     fun theGridDoesNotMoveAfterAMissingGlyph() {
-        assertTrue(draw("͸", after = "x").sameAs(draw("�", after = "x")))
-        assertEquals(draw(" ", after = "x").let { column(it, 1) }, column(draw("͸", after = "x"), 1))
+        // The next character starts where it does after a blank cell, within antialiasing.
+        val expected = firstInked(draw(" ", after = "x"), from = cell.widthPx)
+        val actual = firstInked(draw("\u0378", after = "x"), from = cell.widthPx + 1)
+
+        assertTrue("x moved from $expected to $actual", abs(expected - actual) <= 1)
     }
 
     private fun draw(text: String, after: String = " "): Bitmap {
@@ -53,10 +56,8 @@ class CellPainterGlyphTest {
     private fun inked(bitmap: Bitmap, from: Int, to: Int): Boolean =
         (from until to).any { x -> (0 until bitmap.height).any { y -> bitmap.getPixel(x, y) != OPAQUE_BACKGROUND } }
 
-    private fun column(bitmap: Bitmap, column: Int): List<Int> =
-        (column * cell.widthPx until (column + 1) * cell.widthPx).flatMap { x ->
-            (0 until bitmap.height).map { y -> bitmap.getPixel(x, y) }
-        }
+    private fun firstInked(bitmap: Bitmap, from: Int): Int =
+        (from until bitmap.width).first { x -> inked(bitmap, x, x + 1) }
 
     private companion object {
         const val TEXT_SIZE = 40f
