@@ -6,7 +6,7 @@
   "module": "MOD-002",
   "type": "Bug",
   "priority": "P1",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "fix/BUG-006-agente-doppio-core-con-macchine-aggiunte",
   "dependencies": [],
   "requirements": [
@@ -27,5 +27,8 @@
     "Un terminale di una macchina aggiunta al core (macchina/t7) che è in uno spazio del documento di quella macchina resta un suo agente.",
     "Test di regressione: con lo stesso terminale riportato dal core della sua macchina (t163) e da un altro core che ha quella macchina aggiunta (walle/t163), l'agente risulta solo della sua macchina.",
     "Verificato sul Pixel 11 Pro in Desktop Mode con walle e crilin collegati (crilin con walle aggiunta): la sidebar mostra l'agente una sola volta; l'outcome dice come."
-  ]
+  ],
+  "outcome": "AgentSnapshot porta gli id degli spazi del documento herdr-desktop-android della sua macchina (WorkspaceManager.spaceIds, passati ad AgentsManager che ripubblica quando cambiano) e isOwn accetta solo terminali di quegli spazi e i loro worker: sidebar Agents, TabTitles e scrittura di herdr.seen seguono la stessa regola; rimosso AgentRecord.inAppSpace. Test di regressione: AgentsManagerTest (stesso terminale t163 dal core della sua macchina e come a/t163 da un core che la ha aggiunta: agente solo della sua macchina, nessun herdr.seen scritto dall'altra; terminale di macchina aggiunta in uno spazio del documento del core resta suo; agenti che seguono gli spazi), AgentSnapshotTest, TabTitlesTest, WorkspaceManagerTest. Gate completo verde. Verificato sul Pixel 11 Pro in Desktop Mode con la build debug (adb install -r): con solo la macchina B (che ha A aggiunta al core) collegata la sezione Agents è vuota pur con t163 di A vivo nell'etichetta di uno spazio di A; aggiunta A dall'app (host key confermata col fingerprint di ssh-keygen sull'host), la sezione mostra una sola riga «Idle · claude-code — A · t163». Logcat dell'app: solo stati di connessione, nessuna chiave né contenuto dei terminali.",
+  "changelog": "Fixed: la sidebar Agents non mostra più due volte un agente quando un core collegato include un'altra macchina collegata all'app",
+  "closed_at": "2026-11-29"
 }
