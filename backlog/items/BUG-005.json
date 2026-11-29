@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "Bug",
   "priority": "P1",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "fix/BUG-005-pane-terminale-terminato-si-chiude",
   "dependencies": [],
   "requirements": [
     "REQ-WS-002",
