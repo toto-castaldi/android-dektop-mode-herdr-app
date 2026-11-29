@@ -164,7 +164,14 @@ class PaneE2ETest {
         val first = PaneLayout.leaves(tab(target).root).single()
         val session = awaitSession { it.screenText().isNotBlank() }
         rule.onNodeWithTag("terminal-${first.id}").performClick()
-        type("clear; printf '${utf8Escaped(AGENT_SYMBOLS)}\\n'\n")
+        // Sent through the core: a long line typed as injected key events may lose a key.
+        runBlocking {
+            val params = buildJsonObject {
+                put("terminal", first.terminal!!)
+                put("text", "clear; printf '${utf8Escaped(AGENT_SYMBOLS)}\\n'")
+            }
+            rpc(target).call("terminal.send", params)
+        }
         rule.waitUntil(TIMEOUT_MILLIS) { session.snapshot().findLine(AGENT_SYMBOLS) != null }
         val screen = session.snapshot()
         val (column, row) = screen.findLine(AGENT_SYMBOLS)!!
@@ -177,7 +184,18 @@ class PaneE2ETest {
         step()
 
         type("clear; claude --dangerously-skip-permissions\n")
-        rule.waitUntil(AGENT_TIMEOUT_MILLIS) { session.screenText().contains("bypass permissions on") }
+        rule.waitUntil(AGENT_TIMEOUT_MILLIS) {
+            session.screenText().let { it.contains("bypass permissions on") || it.contains(TRUST_PROMPT) }
+        }
+        if (session.screenText().contains(TRUST_PROMPT)) {
+            // Claude Code asks once per session whether to trust the home folder; the answer lasts for that
+            // session only, so nothing of the host changes.
+            // Pressed through the core: an arrow key on the window moves Compose's focus instead.
+            pressKeys(target, first.terminal!!, "down")
+            Thread.sleep(SHORT_PAUSE_MILLIS)
+            pressKeys(target, first.terminal!!, "enter")
+            rule.waitUntil(AGENT_TIMEOUT_MILLIS) { session.screenText().contains("bypass permissions on") }
+        }
         assertTrue(session.snapshot().rows().any { it.contains("⏵⏵ bypass permissions on") })
         step()
         repeat(2) {
@@ -515,6 +533,15 @@ class PaneE2ETest {
         return added
     }
 
+    /** Presses the named [keys] (`down`, `enter`, ...) in [terminal] on the core. */
+    private fun pressKeys(m: Machine, terminal: String, vararg keys: String) {
+        val params = buildJsonObject {
+            put("terminal", terminal)
+            put("keys", JsonArray(keys.map(::JsonPrimitive)))
+        }
+        runBlocking { rpc(m).call("terminal.keys", params) }
+    }
+
     private fun step() {
         rule.waitForIdle()
         if (pause > 0) Thread.sleep(pause)
@@ -593,6 +620,7 @@ class PaneE2ETest {
 
         /** Symbols Claude Code draws in its interface, one narrow cell each (BUG-004). */
         const val AGENT_SYMBOLS = "⏵⏸✻✳✶✢·⎿●❯↓⇆✽⏺⎯"
+        const val TRUST_PROMPT = "Yes, I trust this folder"
         const val KEY_ALIAS = "e2e-workspace"
         const val TIMEOUT_MILLIS = 40_000L
         const val AGENT_TIMEOUT_MILLIS = 60_000L
