@@ -34,6 +34,7 @@ La v0.2.0 rifinisce l'uso quotidiano emerso dal dogfooding di v0.1.0 sul Pixel 1
 - Simboli Unicode usati dagli agenti di coding disegnati correttamente nel terminale (REQ-WS-002).
 - Tab senza nome che mostrano il nome e lo stato dell'agente o del terminale del pane attivo (REQ-WS-001).
 - Adozione della versione 4.5.1 del template di processo.
+- Interfaccia in inglese con risorse localizzabili, lingua bloccata sull'inglese (REQ-NFR-005).
 
 ### Out of scope for v0.2.0
 

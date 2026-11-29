@@ -1,0 +1,26 @@
+{
+  "id": "TEC-012",
+  "title": "Interfaccia in inglese con risorse localizzabili e lingua bloccata sull'inglese",
+  "version": "v0.2.0",
+  "epic": "EPIC-001",
+  "module": "MOD-001",
+  "type": "Task",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-NFR-005"
+  ],
+  "design_references": [
+    "design/configuration"
+  ],
+  "description": "Predisporre l'app all'i18n: i testi dell'interfaccia passano dall'italiano all'inglese in values/, senza altre lingue per ora, e nessun testo resta scritto nel codice. Le stringhe italiane attuali non vengono conservate come traduzione.",
+  "acceptance_criteria": [
+    "Tutti i testi dell'interfaccia (schermate, menu, dialoghi, stati delle macchine e degli agenti, messaggi di errore e notifiche) sono in inglese nelle risorse app/src/main/res/values/strings.xml; non c'è nessuna cartella values-<lingua> con traduzioni.",
+    "Nessun testo per l'utente è scritto direttamente nel codice Kotlin dei moduli: i messaggi che vengono da core-client o terminal sono resi dall'app con risorse (per esempio da un tipo di errore), non mostrati come testo del modulo.",
+    "L'app dichiara solo l'inglese come lingua supportata (localeConfig o resConfigs) e con il dispositivo in italiano mostra l'interfaccia in inglese.",
+    "Un controllo automatico nel gate (lint HardcodedText e una regola o test per i Text(\"…\") di Compose) fallisce se un testo per l'utente è scritto nel codice.",
+    "I test esistenti che cercano testi dell'interfaccia sono aggiornati e passano; docs/design/configuration.md descrive come sono organizzate le risorse e come si aggiunge una lingua.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode, con il dispositivo in italiano, sulle schermate delle macchine, degli spazi e della sidebar degli agenti."
+  ]
+}
