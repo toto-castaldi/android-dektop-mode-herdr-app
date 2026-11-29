@@ -4,8 +4,10 @@ import android.app.ActivityOptions
 import android.content.Intent
 import android.view.KeyCharacterMap
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -149,6 +151,59 @@ class AgentsE2ETest {
     }
 
     /**
+     * An unnamed tab shows the terminal of its active pane (US-016): the shell's title, then the agent's name and
+     * state as the program reports them, the other pane's terminal when the focus moves, and nothing of this is
+     * written to the core's document (the tab stays unnamed).
+     */
+    @Test
+    fun unnamedTabShowsTheAgentOfItsActivePaneWithItsState() {
+        assumeTrue("agHost and agUser not given", host != null && user != null)
+        val target = connect()
+        // The core may already hold other spaces of the app: the test works on the one it creates.
+        val before = workspaceOf(target).spaces.map { it.id }.toSet()
+        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        awaitWorkspace(target) { ws -> ws.spaces.any { it.id !in before } }
+        val spaceId = workspaceOf(target).spaces.first { it.id !in before }.id
+        fun tabOf() = checkNotNull(workspaceOf(target).space(spaceId)).tabs.single()
+        val tab = tabOf()
+        val shell = tab.terminals.single()
+
+        // A plain terminal: its title, set by the program with OSC 2 (a separate `sh`, because the shell's prompt
+        // sets the title again).
+        send(target, shell, titled("e2e-titolo"))
+        awaitTab("e2e-titolo", null)
+        step()
+        send(target, shell, "x")
+
+        // The program becomes an agent: its name and state, following what it reports.
+        val line = "${osc("state=working:app=e2e-tab")}; read _; ${osc("state=blocked:app=e2e-tab")}; read _"
+        send(target, shell, "sh -c \"$line\"")
+        awaitTab("e2e-tab", AgentState.WORKING)
+        step()
+        send(target, shell, "x")
+        awaitTab("e2e-tab", AgentState.BLOCKED)
+        step()
+
+        // A second pane takes the focus: the tab shows its terminal, without the agent's state.
+        val pane = PaneLayout.leaves(tab.root).single().id
+        rule.onNodeWithTag("split-right-$pane").performClick()
+        awaitWorkspace(target) { tabOf().terminals.size == 2 }
+        val other = tabOf().terminals.last()
+        send(target, other, titled("e2e-secondo"))
+        awaitTab("e2e-secondo", null)
+        step()
+
+        // Back on the agent's pane, chosen by the user.
+        rule.onNodeWithTag("pane-$pane").performClick()
+        awaitTab("e2e-tab", AgentState.BLOCKED)
+        step()
+
+        // The shown name stays in the app: the core's document keeps the tab unnamed.
+        val stored = runBlocking { WorkspaceClient(rpc(target)).document.load() }
+        assertEquals("", checkNotNull(stored.workspace.space(spaceId)).tabs.single().name)
+    }
+
+    /**
      * A worker without a pane opens in peek over the current tab (REQ-AGT-002): the user answers it there, closing
      * the peek leaves the tab and the worker as they were, "keep as tab" makes it a new tab of the space with the
      * app's labels only, and the desktop app's document is never written.
@@ -249,6 +304,9 @@ class AgentsE2ETest {
         runBlocking { rpc(m).call("terminal.send", params) }
     }
 
+    /** Shell command setting the terminal's title with OSC 2 and waiting for a line. */
+    private fun titled(title: String) = "sh -c \"printf '\\033]2;$title\\007'; read _\""
+
     /** Shell command printing an OSC 7501 report with these fields. */
     private fun osc(fields: String) = "printf '\\033]7501;$fields\\007'"
 
@@ -310,6 +368,15 @@ class AgentsE2ETest {
         }
         rule.waitForIdle()
         rule.onNodeWithTag(tag(m, address)).assertTextContains(text(label(state)), substring = true)
+    }
+
+    /** Waits for the first tab to show [name] and, for an agent, the indicator of [state] (none when null). */
+    private fun awaitTab(name: String, state: AgentState?) {
+        rule.waitUntil(TIMEOUT_MILLIS) {
+            rule.onAllNodes(hasTestTag("tab-0") and hasText(name)).fetchSemanticsNodes().isNotEmpty()
+        }
+        val dot = rule.onNodeWithTag("tab-0-state", useUnmergedTree = true)
+        if (state == null) dot.assertDoesNotExist() else dot.assertContentDescriptionEquals(text(label(state)))
     }
 
     private fun label(state: AgentState) = when (state) {
