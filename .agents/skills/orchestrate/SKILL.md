@@ -24,7 +24,7 @@ This file holds the steps common to every mode. How workers are started, followe
    else echo manual; fi
    ```
 
-   - **Herdr mode**: you run inside an hc terminal. Each worker gets its own tab;
+   - **Herdr mode**: you run inside an hc terminal. Each worker gets its own tab in the Herdr client you run in;
    - **Claude Code mode**: you run inside Claude Code, without Herdr. Workers are headless Claude Code sessions (`claude -p`), one turn at a time, run as background commands;
    - **manual mode**: the user starts and follows the workers.
 

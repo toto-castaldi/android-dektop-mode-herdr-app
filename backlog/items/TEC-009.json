@@ -5,7 +5,7 @@
   "epic": "EPIC-001",
   "type": "Task",
   "priority": "P0",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "task/TEC-009-adottare-template-4-5-1",
   "dependencies": [],
   "design_references": [
@@ -18,5 +18,7 @@
     "Il Process version in docs/PROCESS.md è 4.5.1 e backlog template-check non segnala aggiornamenti",
     "Le copie delle skill per Claude Code (.claude/skills/), se presenti, sono allineate a .agents/skills/",
     "backlog check passa"
-  ]
+  ],
+  "outcome": "Adottato il template 4.5.1: docs/PROCESS.md, .agents/skills/orchestrate/SKILL.md e herdr.md copiati dal tag v4.5.1 (cmp identico ai file scaricati via gh api; il compare v4.5.0...v4.5.1 tocca solo questi tre file). Process version 4.5.1, template-check senza aggiornamenti. .claude/skills è un link simbolico a .agents/skills, quindi allineato. backlog check OK. Item di sola documentazione e processo: gate non necessario (AGENTS.md §6).",
+  "closed_at": "2026-11-29"
 }
