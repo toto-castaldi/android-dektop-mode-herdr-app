@@ -6,7 +6,8 @@
   "module": "MOD-003",
   "type": "Bug",
   "priority": "P1",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "fix/BUG-004-simboli-unicode-riquadri-vuoti",
   "dependencies": [],
   "requirements": [
     "REQ-WS-002"
