@@ -157,7 +157,7 @@ class PaneE2ETest {
         rule.waitUntil(TIMEOUT_MILLIS) { rule.onAllNodesWithTag("terminal-${lone.id}").fetchSemanticsNodes().size == 1 }
         step()
         rule.onNodeWithTag("terminal-${lone.id}").performClick()
-        type("sh -c 'sleep 1; exit 3'\n")
+        type("exec sh -c 'sleep 1; exit 3'\n")
         rule.waitUntil(TIMEOUT_MILLIS) { space(target).tabs.map { it.id } == listOf(space(target).tabs[0].id) }
         rule.waitUntil(TIMEOUT_MILLIS) { shownTabs(target) == 1 }
         rule.onNodeWithTag("terminal-${first.id}").assertExists()
