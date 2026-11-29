@@ -1,6 +1,6 @@
 # Requirements — Herdr Desktop for Android
 
-**Target version:** none
+**Target version:** v0.2.0
 
 **State:** baseline
 
@@ -27,7 +27,23 @@ Herdr Desktop for Android porta l'esperienza dell'app desktop su Android in Desk
 
 ## Scope
 
-Nessuna versione aperta. Scope dentro e fuori della prossima versione si scrivono qui quando viene aperta; le capacità già rilasciate sono descritte dai requisiti.
+La v0.2.0 rifinisce l'uso quotidiano emerso dal dogfooding di v0.1.0 sul Pixel 11 Pro; le capacità già rilasciate sono descritte dai requisiti.
+
+### In scope for v0.2.0
+
+- Simboli Unicode usati dagli agenti di coding disegnati correttamente nel terminale (REQ-WS-002).
+- Tab senza nome che mostrano il nome e lo stato dell'agente o del terminale del pane attivo (REQ-WS-001).
+- Adozione della versione 4.5.1 del template di processo.
+
+### Out of scope for v0.2.0
+
+Do not introduce these without first updating the requirements and the backlog:
+
+- Mod e pannelli delle mod dell'app desktop (QuickJS).
+- Pubblicazione: Play Store, F-Droid, firma di release per la distribuzione.
+- Uso touch sullo schermo del telefono senza Desktop Mode.
+- Esecuzione di herdr-core dentro l'app stessa, al di fuori del Linux Terminal.
+- Account, sincronizzazione o server intermedi.
 
 ## Areas
 
