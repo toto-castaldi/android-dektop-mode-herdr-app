@@ -1,6 +1,8 @@
 package io.github.totocastaldi.herdrdesktop
 
+import android.app.ActivityOptions
 import android.content.Intent
+import android.view.Display
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -120,7 +122,8 @@ class DesktopModeWindowTest {
         DesktopMode.testOverride = null
         try {
             ActivityScenario.launch<MainActivity>(
-                Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                ActivityOptions.makeBasic().setLaunchDisplayId(Display.DEFAULT_DISPLAY).toBundle()
             ).use {
                 rule.onNodeWithTag(DESKTOP_MODE_MESSAGE_TAG).assertIsDisplayed()
                 rule.onNodeWithText(app.getString(R.string.machines_title)).assertDoesNotExist()
