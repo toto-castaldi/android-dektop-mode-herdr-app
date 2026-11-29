@@ -1,0 +1,22 @@
+{
+  "id": "TEC-011",
+  "title": "Nuova icona della build dogfood con l'animale di Herdr",
+  "version": "v0.2.0",
+  "epic": "EPIC-001",
+  "module": "MOD-001",
+  "type": "Task",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [],
+  "design_references": [
+    "design/configuration"
+  ],
+  "description": "L'icona attuale della build dogfood (prompt \">_\" bianco su arancione, app/src/dogfood/res) somiglia troppo ad altre app in commercio come Termux. Serve un'icona nuova che fonda l'icona di Herdr (https://herdr.dev/) con lo stile delle icone di Lumio (https://lumio.toto-castaldi.com/) e Docora (https://docora.toto-castaldi.com/): usa i loro colori e stilizza l'animale di Herdr.",
+  "acceptance_criteria": [
+    "L'icona adattiva della build dogfood (app/src/dogfood/res) mostra l'animale di Herdr stilizzato, con lo stile e i colori delle icone di Lumio e Docora, e non usa più il prompt \">_\"",
+    "L'icona è vettoriale (foreground e background adattivi), resta leggibile nelle forme di maschera del launcher e include una versione monocromatica per le icone a tema",
+    "Le build debug e release non cambiano icona",
+    "docs/design/configuration.md descrive la nuova icona della build dogfood",
+    "L'icona è verificata sul Pixel 11 Pro nel launcher e nella barra delle app di Desktop Mode, installando la build dogfood solo su decisione dell'utente"
+  ]
+}
