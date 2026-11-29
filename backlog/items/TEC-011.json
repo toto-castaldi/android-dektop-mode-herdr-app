@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "Task",
   "priority": "P2",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "task/TEC-011-icona-dogfood-animale-herdr",
   "dependencies": [],
   "design_references": [
     "design/configuration"
