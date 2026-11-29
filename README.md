@@ -1,6 +1,6 @@
 # Herdr Desktop for Android
 
-App Android nativa che porta l'esperienza dell'app desktop [Herdr](https://herdr.dev/) su **Android Desktop Mode**: con il telefono collegato a monitor, tastiera e mouse si lavora con gli agenti di coding in spazi, tab e pane, con una sidebar che mostra chi è al lavoro e chi aspetta una risposta.
+App Android nativa che porta l'esperienza dell'app desktop [Herdr](https://herdr.dev/) su **Android Desktop Mode**: con il telefono collegato a monitor, tastiera e mouse si lavora con gli agenti di coding in spazi, tab e pane, con un pannello laterale che riunisce gli spazi di tutte le macchine e gli agenti, per vedere chi è al lavoro, da quanto, e chi aspetta una risposta.
 
 - Si collega via SSH a [herdr-core](https://github.com/herdrdev/herdr-core) su macchine remote e al core locale nel Linux Terminal di Android; può installare o aggiornare il core.
 - È solo un client: terminali e agenti girano sul core e continuano anche ad app chiusa.

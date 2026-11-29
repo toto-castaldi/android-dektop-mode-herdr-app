@@ -28,6 +28,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.machine.MachineAuth
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Workspace
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceClient
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
+import io.github.totocastaldi.herdrdesktop.panel.spaceTag
 import io.github.totocastaldi.herdrdesktop.workspace.E2eSpaces
 import java.io.File
 import java.io.FileInputStream
@@ -167,7 +168,7 @@ class WindowsE2ETest {
         val (first, second) = workspace(target).spaces
         val terminals = terminalIds(target)
         // The space created last is selected: the first window goes back to the first one.
-        rule.onNodeWithTag("space-0").performClick()
+        rule.onNodeWithTag(spaceTag(target.id, 0)).performClick()
         rule.waitUntil(TIMEOUT_MILLIS) {
             rule.onAllNodesWithText(terminalText(target, first.tabs.single().terminals.single()))
                 .fetchSemanticsNodes().size == 1

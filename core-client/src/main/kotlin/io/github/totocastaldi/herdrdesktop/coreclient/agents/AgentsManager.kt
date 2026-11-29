@@ -22,7 +22,9 @@ data class AgentView(
     val name: String,
     val state: AgentState,
     val message: String,
-    val parent: String?
+    val parent: String?,
+    /** When the shown state began, in the core's epoch milliseconds ([AgentRecord.since]); null when unknown. */
+    val since: Long? = null
 )
 
 /** The app's space and tab labels of a terminal, null when missing. */
@@ -102,7 +104,7 @@ class AgentsManager(private val sessions: StateFlow<Map<String, CoreRpc>>, priva
             rpc.lines(channel).collect { line ->
                 val message = runCatching { Json.parseToJsonElement(line) as? JsonObject }.getOrNull()
                     ?: return@collect
-                snapshot = snapshot.apply(message)
+                snapshot = withCoreTime(rpc, snapshot.apply(message), message)
                 if (sessions.value[machineId] === rpc) publish(machineId, snapshot)
             }
         } catch (e: CancellationException) {
@@ -114,6 +116,26 @@ class AgentsManager(private val sessions: StateFlow<Map<String, CoreRpc>>, priva
         }
         // Without a subscription the agents of this session are no longer known.
         if (sessions.value[machineId] === rpc) publish(machineId, null)
+    }
+
+    /**
+     * After a `status` event that changed the state of [notification]'s terminal, reads the terminal again
+     * (`terminal.get`) for the core's `status_ms`, which the event does not carry; on failure the time stays
+     * unknown.
+     */
+    private suspend fun withCoreTime(rpc: CoreRpc, snapshot: AgentSnapshot, notification: JsonObject): AgentSnapshot {
+        val address = AgentSnapshot.statusEventTerminal(notification)
+            ?.takeIf { snapshot.records[it]?.timeMissing == true } ?: return snapshot
+        return try {
+            val record = rpc.call("terminal.get", buildJsonObject { put("terminal", address) }) as? JsonObject
+            record?.let { snapshot.withStatusMs(address, it) } ?: snapshot
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception
+        ) {
+            snapshot
+        }
     }
 
     private fun publish(machineId: String, snapshot: AgentSnapshot?) {
@@ -175,5 +197,6 @@ class AgentsManager(private val sessions: StateFlow<Map<String, CoreRpc>>, priva
         }
     }
 
-    private fun AgentRecord.view(machineId: String) = AgentView(machineId, address, displayName, state, message, parent)
+    private fun AgentRecord.view(machineId: String) =
+        AgentView(machineId, address, displayName, state, message, parent, since)
 }

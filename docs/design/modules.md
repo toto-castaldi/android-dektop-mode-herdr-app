@@ -4,7 +4,7 @@ Moduli logici dell'app, usati per classificare gli item del backlog. Non sono so
 
 | ID | Nome | Responsabilità | Posizione |
 | --- | --- | --- | --- |
-| `MOD-001` | `app` | UI Compose, finestre e input in Desktop Mode, spazi, tab, layout dei pane, sidebar agenti, schermate delle macchine | modulo Gradle `:app` (applicazione Android), cartella `app/` |
+| `MOD-001` | `app` | UI Compose, finestre e input in Desktop Mode, pannello laterale (spazi delle macchine e agenti), spazi, tab, layout dei pane, schermate delle macchine | modulo Gradle `:app` (applicazione Android), cartella `app/` |
 | `MOD-002` | `core-client` | connessione SSH ai core, client dell'API di herdr-core (richieste, flussi ed eventi), gestione di macchine e chiavi, installazione e aggiornamento del core | modulo Gradle `:core-client` (libreria Android), cartella `core-client/` |
 | `MOD-003` | `terminal` | emulazione del terminale con libghostty-vt tramite un binding JNI (parsing delle sequenze, buffer, scrollback, codifica di tasti e mouse), rendering in Compose, selezione e input verso il terminale | modulo Gradle `:terminal` (libreria Android), cartella `terminal/` |
 

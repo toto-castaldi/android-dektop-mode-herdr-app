@@ -31,6 +31,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Workspace
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceClient
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceCodec
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
+import io.github.totocastaldi.herdrdesktop.panel.newSpaceTag
 import io.github.totocastaldi.herdrdesktop.workspace.E2eSpaces
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -115,7 +116,7 @@ class AgentsE2ETest {
         val target = connect()
 
         // A space with two tabs: the second, just created, is the one on screen.
-        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        rule.onNodeWithTag(newSpaceTag(checkNotNull(machine).id)).performClick()
         awaitWorkspace(target) { it.spaces.size == 1 }
         rule.onNodeWithText(text(R.string.workspace_new_tab)).performClick()
         awaitWorkspace(target) { it.spaces.single().tabs.size == 2 }
@@ -161,7 +162,7 @@ class AgentsE2ETest {
         val target = connect()
         // The core may already hold other spaces of the app: the test works on the one it creates.
         val before = workspaceOf(target).spaces.map { it.id }.toSet()
-        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        rule.onNodeWithTag(newSpaceTag(checkNotNull(machine).id)).performClick()
         awaitWorkspace(target) { ws -> ws.spaces.any { it.id !in before } }
         val spaceId = workspaceOf(target).spaces.first { it.id !in before }.id
         fun tabOf() = checkNotNull(workspaceOf(target).space(spaceId)).tabs.single()
@@ -213,7 +214,7 @@ class AgentsE2ETest {
         assumeTrue("agHost and agUser not given", host != null && user != null)
         val target = connect()
         val desktopBefore = desktopVersion(target)
-        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        rule.onNodeWithTag(newSpaceTag(checkNotNull(machine).id)).performClick()
         awaitWorkspace(target) { it.spaces.size == 1 }
         val space = workspaceOf(target).spaces.single()
         val tab = space.tabs.single()

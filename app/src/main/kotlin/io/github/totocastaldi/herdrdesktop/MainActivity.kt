@@ -12,18 +12,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -37,14 +38,27 @@ import io.github.totocastaldi.herdrdesktop.agents.AgentWindowActions
 import io.github.totocastaldi.herdrdesktop.agents.PaneFocus
 import io.github.totocastaldi.herdrdesktop.agents.PeekRequest
 import io.github.totocastaldi.herdrdesktop.agents.WindowSelect
+import io.github.totocastaldi.herdrdesktop.keyboard.KeyboardLink
 import io.github.totocastaldi.herdrdesktop.keyboard.WindowKeyboard
 import io.github.totocastaldi.herdrdesktop.keyboard.rememberWindowKeyboard
 import io.github.totocastaldi.herdrdesktop.keyboard.shortcuts
 import io.github.totocastaldi.herdrdesktop.machines.LocalNetworkPermissionRequest
 import io.github.totocastaldi.herdrdesktop.machines.MachinesScreen
+import io.github.totocastaldi.herdrdesktop.panel.PanelControl
+import io.github.totocastaldi.herdrdesktop.panel.PanelFrame
+import io.github.totocastaldi.herdrdesktop.panel.PanelPrefs
+import io.github.totocastaldi.herdrdesktop.panel.PanelSlots
+import io.github.totocastaldi.herdrdesktop.panel.SpaceSelection
+import io.github.totocastaldi.herdrdesktop.panel.SpacesCallbacks
+import io.github.totocastaldi.herdrdesktop.panel.SpacesSection
+import io.github.totocastaldi.herdrdesktop.panel.createSpaceOn
+import io.github.totocastaldi.herdrdesktop.panel.rememberSpaceGroups
 import io.github.totocastaldi.herdrdesktop.workspace.AgentRequests
 import io.github.totocastaldi.herdrdesktop.workspace.WindowOptions
 import io.github.totocastaldi.herdrdesktop.workspace.WorkspaceScreen
+import io.github.totocastaldi.herdrdesktop.workspace.workspaceActions
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * One window of the app (REQ-DM-001). Each instance is its own task, hence its own resizable window in
@@ -122,63 +136,71 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Content(container: AppContainer, target: WindowTarget) {
-        var openMachine by rememberSaveable { mutableStateOf(target.machineId) }
-        var focus by remember { mutableStateOf<PaneFocus?>(null) }
-        var peek by remember { mutableStateOf<PeekRequest?>(null) }
-        var select by remember { mutableStateOf<WindowSelect?>(null) }
-        AgentCommandTarget(container, openMachine, onSelect = { select = it }, onFocus = {
-            openMachine = it.machineId
-            peek = null
-            focus = it
-        }) {
-            openMachine = it.machineId
-            peek = it
+        val view = rememberWindowView(target.machineId)
+        AgentCommandTarget(container, view.openMachine, onSelect = { view.select = it }, view::focus, view::peek)
+        val prefs = remember { PanelPrefs(this) }
+        val keyboard = rememberWindowKeyboard(prefs.open).also { this.keyboard = it }
+        val layout = remember { mutableStateOf(prefs.layout) }
+        // Local preferences only: nothing about the panel is written to a core (REQ-WS-004).
+        LaunchedEffect(keyboard.sidebar) { prefs.open = keyboard.sidebar }
+        LaunchedEffect(layout.value) {
+            delay(SAVE_DELAY_MILLIS)
+            prefs.layout = layout.value
         }
-        val keyboard = rememberWindowKeyboard().also { this.keyboard = it }
-        val open = openMachine
-        Row(Modifier.fillMaxSize().shortcuts(keyboard)) {
-            Box(Modifier.weight(1f)) {
-                if (open == null) {
-                    MachinesScreen(container, onOpen = { openMachine = it })
-                } else {
-                    val window = WindowOptions(
-                        initialSpace = target.spaceId.takeIf { open == target.machineId },
-                        onNewWindow = { space ->
-                            startActivity(windowIntent(this@MainActivity, WindowTarget(open, space)))
-                        },
-                        keyboard = keyboard.link
-                    )
-                    val agents = AgentRequests(
-                        focus,
-                        peek,
-                        select,
-                        onSelected = { agentWindow.selectedSpace = it },
-                        onSelectDone = { select = null }
-                    ) { peek = null }
-                    WorkspaceScreen(container, open, agents, window, onBack = { openMachine = null })
+        val scope = rememberCoroutineScope()
+        val spaces = SpacesCallbacks(
+            onSelect = view::selectSpace,
+            onCreate = { machineId ->
+                scope.launch {
+                    createSpaceOn(container.workspaces, machineId)?.let {
+                        view.selectSpace(SpaceSelection(machineId, it))
+                    }
                 }
+            },
+            actionsOf = { workspaceActions(container.workspaces, it) }
+        )
+        val slots = PanelSlots(
+            spaces = { SpacesSection(rememberSpaceGroups(container), view.selected, spaces) },
+            agents = {
+                AgentSidebar(container, view::focus, view::peek, Modifier.focusRequester(keyboard.sidebarRequester))
             }
-            if (keyboard.sidebar) {
-                VerticalDivider()
-                AgentSidebar(
-                    container,
-                    onOpen = {
-                        openMachine = it.machineId
-                        peek = null
-                        focus = it
-                    },
-                    onPeek = {
-                        openMachine = it.machineId
-                        peek = it
-                    },
-                    Modifier.focusRequester(keyboard.sidebarRequester)
-                )
-            }
+        ) { Shown(container, target, view, keyboard.link) }
+        Box(Modifier.fillMaxSize().shortcuts(keyboard)) {
+            PanelFrame(PanelControl(keyboard.sidebar, keyboard::showSidebar, layout), {
+                view.showMachines = true
+            }, slots)
         }
         keyboard.Overlays()
         // Runtime permissions need an activity: asked here for the machines waiting for it.
         val statuses by container.connections.statuses.collectAsState()
         LocalNetworkPermissionRequest(statuses, container.connections)
+    }
+
+    /** At the right of the panel: the open machine's selected space, or the machines' configuration. */
+    @Composable
+    private fun Shown(container: AppContainer, target: WindowTarget, view: WindowView, keyboard: KeyboardLink) {
+        val open = view.openMachine
+        if (open == null || view.showMachines) {
+            MachinesScreen(container, onOpen = view::show)
+            return
+        }
+        val window = WindowOptions(
+            initialSpace = target.spaceId.takeIf { open == target.machineId },
+            onNewWindow = { space -> startActivity(windowIntent(this@MainActivity, WindowTarget(open, space))) },
+            keyboard = keyboard
+        )
+        val agents = AgentRequests(
+            view.focus,
+            view.peek,
+            view.select,
+            onSelected = {
+                agentWindow.selectedSpace = it
+                view.shownSpace = it
+            },
+            onSelectDone = { view.select = null }
+        ) { view.peek = null }
+        // One screen per machine: its selection starts from the requests, not from another machine's.
+        key(open) { WorkspaceScreen(container, open, agents, window) }
     }
 
     /** Lets the agents' commands select spaces and tabs and show agents in this window while it shows a machine. */
@@ -210,6 +232,9 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        /** Wait after the last change of the panel's size before saving it, so that a drag is saved once. */
+        private const val SAVE_DELAY_MILLIS = 300L
+
         /** Intent of a new, separate window: each window is its own document task. */
         fun windowIntent(context: Context, target: WindowTarget): Intent = Intent(context, MainActivity::class.java)
             .putExtra(WindowTarget.EXTRA_MACHINE, target.machineId)

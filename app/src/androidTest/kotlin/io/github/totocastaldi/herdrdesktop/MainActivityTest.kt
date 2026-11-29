@@ -1,7 +1,9 @@
 package io.github.totocastaldi.herdrdesktop
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.totocastaldi.herdrdesktop.coreclient.keys.SshKeyStore
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.LocalMachine
+import io.github.totocastaldi.herdrdesktop.machines.machineRowTag
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,7 +32,10 @@ class MainActivityTest {
 
     @Test
     fun localMachineIsListedWithItsFixedEndpointAndCannotBeEdited() {
-        composeRule.onNodeWithText(text(R.string.local_machine_name)).assertIsDisplayed()
+        // The side panel lists the machine too: the card of the machines' configuration is the one checked.
+        composeRule.onNode(
+            hasText(text(R.string.local_machine_name)) and hasAnyAncestor(hasTestTag(machineRowTag(LocalMachine.ID)))
+        ).assertIsDisplayed()
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.local_machine_endpoint, "droid@127.0.0.1:2222")
         )
@@ -70,11 +76,11 @@ class MainActivityTest {
         ).performTextInput("not-a-real-password")
         composeRule.onNodeWithText(text(R.string.save)).performClick()
 
-        composeRule.onNodeWithText(name).assertIsDisplayed()
-        composeRule.onNodeWithText("tester@192.0.2.1:22").assertIsDisplayed()
-
         val container = (composeRule.activity.application as HerdrApp).container
         val saved = container.machines.machines.value.first { it.name == name }
+        composeRule.onNode(hasText(name) and hasAnyAncestor(hasTestTag(machineRowTag(saved.id)))).assertIsDisplayed()
+        composeRule.onNodeWithText("tester@192.0.2.1:22").assertIsDisplayed()
+
         container.connections.forget(saved.id)
         container.machines.remove(saved.id)
         composeRule.waitForIdle()

@@ -39,6 +39,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.PaneNode
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Tab
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceClient
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
+import io.github.totocastaldi.herdrdesktop.panel.newSpaceTag
 import io.github.totocastaldi.herdrdesktop.terminal.CellWidth
 import io.github.totocastaldi.herdrdesktop.terminal.FrameObserver
 import io.github.totocastaldi.herdrdesktop.terminal.ScreenSnapshot
@@ -113,7 +114,7 @@ class PaneE2ETest {
     fun splitResizeFocusAndClosePanesWithLiveTerminals() {
         assumeTrue("wsHost and wsUser not given", host != null && user != null)
         val target = connect()
-        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        rule.onNodeWithTag(newSpaceTag(checkNotNull(machine).id)).performClick()
         awaitTab(target) { PaneLayout.leaves(it.root).size == 1 }
         val first = PaneLayout.leaves(tab(target).root).single()
         val s1 = awaitSession { it.screenText().isNotBlank() }
@@ -134,7 +135,7 @@ class PaneE2ETest {
     fun endedTerminalsClosePanesAndTabs() {
         assumeTrue("wsHost and wsUser not given", host != null && user != null)
         val target = connect()
-        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        rule.onNodeWithTag(newSpaceTag(checkNotNull(machine).id)).performClick()
         awaitTab(target) { PaneLayout.leaves(it.root).size == 1 }
         val first = PaneLayout.leaves(tab(target).root).single()
         val s1 = awaitSession { it.screenText().isNotBlank() }
@@ -181,7 +182,7 @@ class PaneE2ETest {
     fun mouseSelectsCopiesPastesAndReportsToPrograms() {
         assumeTrue("wsHost and wsUser not given", host != null && user != null)
         val target = connect()
-        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        rule.onNodeWithTag(newSpaceTag(checkNotNull(machine).id)).performClick()
         awaitTab(target) { PaneLayout.leaves(it.root).size == 1 }
         val first = PaneLayout.leaves(tab(target).root).single()
         val tag = "terminal-${first.id}"
@@ -206,7 +207,7 @@ class PaneE2ETest {
     fun agentSymbolsAreDrawnWithAFontThatHasThem() {
         assumeTrue("wsHost and wsUser not given", host != null && user != null)
         val target = connect()
-        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        rule.onNodeWithTag(newSpaceTag(checkNotNull(machine).id)).performClick()
         awaitTab(target) { PaneLayout.leaves(it.root).size == 1 }
         val first = PaneLayout.leaves(tab(target).root).single()
         val session = awaitSession { it.screenText().isNotBlank() }
