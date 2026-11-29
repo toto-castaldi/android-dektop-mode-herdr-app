@@ -50,9 +50,16 @@ class MachineRepository(
         list.map { if (it.id == id) it.copy(hostKey = key) else it }
     }
 
-    /** Adds the predefined local machine ([LocalMachine]) at the top of the list if it is missing. */
+    /**
+     * Adds the predefined local machine ([LocalMachine]) at the top of the list if it is missing; otherwise
+     * gives it [name], the app's text for it, since the user cannot rename it (REQ-NFR-005).
+     */
     fun ensureLocal(name: String) {
-        if (get(LocalMachine.ID) == null) change { listOf(LocalMachine.create(name)) + it }
+        val local = get(LocalMachine.ID)
+        when {
+            local == null -> change { listOf(LocalMachine.create(name)) + it }
+            local.name != name -> change { list -> list.map { if (it.isLocal) it.copy(name = name) else it } }
+        }
     }
 
     /** Forgets the confirmed host key of the local machine, after the user reset the Linux Terminal VM. */

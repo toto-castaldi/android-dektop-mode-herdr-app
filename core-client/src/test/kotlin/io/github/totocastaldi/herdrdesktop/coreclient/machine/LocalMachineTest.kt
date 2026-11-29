@@ -21,7 +21,7 @@ class LocalMachineTest {
     private val store = MemoryStore()
 
     @Test
-    fun `local machine is added once, first, with fixed endpoint and the app key`() {
+    fun `local machine is added once, first, with fixed endpoint, the app key and the app text as name`() {
         val repo = MachineRepository(store)
         repo.add("vps", "vps.example.org", 22, "toto", MachineAuth.Key("k"))
         repo.ensureLocal("Questo dispositivo")
@@ -32,7 +32,8 @@ class LocalMachineTest {
 
         assertEquals(2, restarted.machines.value.size)
         assertTrue(local.isLocal)
-        assertEquals("Questo dispositivo", local.name)
+        // Saved by an earlier version with another text: it takes the app's current one, the rest is kept.
+        assertEquals("This device", local.name)
         assertEquals("droid@127.0.0.1:2222", "${local.user}@${local.host}:${local.port}")
         assertEquals(MachineAuth.Key(SshKeyStore.DEFAULT_ALIAS), local.auth)
         assertEquals(HostKey("ssh-ed25519", byteArrayOf(1)), local.hostKey)
