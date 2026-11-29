@@ -18,7 +18,8 @@ class WorkspaceAdoptionTest {
     private val core = FakeCore()
     private val client = WorkspaceClient(core, CountingIds())
 
-    private suspend fun adopt(): WorkspaceSnapshot = client.adopt(client.document.load(), client.terminals.list()).first
+    private suspend fun adopt(): WorkspaceSnapshot =
+        client.adopt(client.document.load(), client.terminals.list(all = true)).first
 
     private fun labels(space: String, tab: String? = null) = buildMap {
         put(CoreTerminals.SPACE_LABEL, space)
@@ -134,15 +135,116 @@ class WorkspaceAdoptionTest {
     }
 
     @Test
-    fun `a finished terminal keeps its pane and is not adopted again`() = runTest {
+    fun `a finished terminal is not adopted`() = runTest {
         val space = client.createSpace().workspace.spaces.single()
         core.addTerminal("t8", labels(space.id), live = false)
-        core.terminals.getValue("t1").labels.remove(CoreTerminals.SPACE_LABEL)
-        core.terminals.getValue("t1").live = false
 
         val ws = adopt().workspace
 
         assertEquals(listOf(listOf("t1")), ws.space(space.id)!!.tabs.map { it.terminals })
+    }
+
+    @Test
+    fun `a terminal that ends closes its pane and the rest of the split takes its place, BUG-005`() = runTest {
+        val space = client.createSpace().workspace.spaces.single()
+        val tab = space.tabs.single()
+        val pane = tab.root.let { PaneLayout.leaves(it).single() }
+        client.splitPane(space.id, tab.id, pane.id, Axis.COLUMN, null)
+        assertEquals(listOf("t1", "t2"), client.document.load().workspace.space(space.id)!!.tab(tab.id)!!.terminals)
+
+        core.terminals.getValue("t2").live = false
+        val ws = adopt().workspace
+
+        val root = ws.space(space.id)!!.tab(tab.id)!!.root
+        assertEquals(listOf("t1"), root.terminals())
+        assertEquals(1, PaneLayout.leaves(root).size)
+        assertEquals(client.document.load().workspace, ws)
+        assertTrue(core.calls.none { it in ENDING })
+    }
+
+    @Test
+    fun `a terminal that ends in the only pane of a tab closes the tab, and the space stays without tabs`() = runTest {
+        val space = client.createSpace().workspace.spaces.single()
+        val second = client.createTab(space.id, null).workspace.space(space.id)!!.tabs.last()
+
+        core.terminals.getValue("t2").live = false
+        assertEquals(listOf(listOf("t1")), adopt().workspace.space(space.id)!!.tabs.map { it.terminals })
+        assertNull(client.document.load().workspace.space(space.id)!!.tab(second.id))
+
+        core.terminals.remove("t1")
+        val ws = adopt().workspace
+
+        assertEquals(emptyList<Tab>(), ws.space(space.id)!!.tabs)
+    }
+
+    @Test
+    fun `a missing terminal of a machine added to the core keeps its pane, it may only be unreachable`() {
+        val tab = WorkspaceEdits.singlePaneTab("tb1", "p1", "walle/t7")
+        val ws = Workspace(listOf(Space("sp1", tabs = listOf(tab))))
+
+        val reconciled = WorkspaceAdoption.reconcile(ws, emptyMap(), CountingIds())
+
+        assertEquals(ws, reconciled.workspace)
+        assertTrue(WorkspaceAdoption.ended("walle/t7", mapOf("walle/t7" to TerminalInfo("walle/t7", "", false))))
+    }
+
+    @Test
+    fun `a pane written after the terminals were listed is not taken for ended`() {
+        val before = Workspace(listOf(Space("sp1", tabs = listOf(WorkspaceEdits.singlePaneTab("tb1", "p1", "t1")))))
+        val terminals = mapOf("t1" to TerminalInfo("t1", "", true, labels("sp1", "tb1")))
+        val after = WorkspaceEdits.addTab(before, "sp1", WorkspaceEdits.singlePaneTab("tb2", "p2", "t2"))
+
+        val ended = WorkspaceAdoption.endedIn(before, terminals)
+        val reconciled = WorkspaceAdoption.reconcile(after, terminals, CountingIds(), ended)
+
+        assertEquals(after, reconciled.workspace)
+    }
+
+    @Test
+    fun `a terminal that ended while the app was away closes its pane at the next session`() = runTest {
+        val space = client.createSpace().workspace.spaces.single()
+        client.createTab(space.id, null)
+        core.terminals.getValue("t2").live = false
+        val sessions = MutableStateFlow<Map<String, CoreRpc>>(emptyMap())
+        val manager = WorkspaceManager(sessions, backgroundScope, CountingIds())
+
+        sessions.value = mapOf("m1" to core)
+        runCurrent()
+
+        val state = manager.state("m1").value as WorkspaceState.Ready
+        assertEquals(listOf(listOf("t1")), state.workspace.space(space.id)!!.tabs.map { it.terminals })
+        assertEquals(setOf("t1"), state.terminals.keys)
+        assertEquals(state.workspace, client.document.load().workspace)
+    }
+
+    @Test
+    fun `a terminal ending in the core's events closes its pane, a dropped session closes nothing`() = runTest {
+        val sessions = MutableStateFlow<Map<String, CoreRpc>>(mapOf("m1" to core))
+        val manager = WorkspaceManager(sessions, backgroundScope, CountingIds())
+        val placements = MutableStateFlow<Map<String, Map<String, Placement>>>(emptyMap())
+        manager.follow(placements)
+        manager.perform("m1") { createSpace() }
+        runCurrent()
+        val space = (manager.state("m1").value as WorkspaceState.Ready).workspace.spaces.single()
+        manager.perform("m1") { createTab(space.id, null) }
+        runCurrent()
+        placements.value = mapOf("m1" to mapOf("t1" to Placement(space.id, null), "t2" to Placement(space.id, null)))
+        runCurrent()
+
+        sessions.value = emptyMap()
+        runCurrent()
+        assertEquals(WorkspaceState.Unavailable, manager.state("m1").value)
+        assertEquals(2, client.document.load().workspace.space(space.id)!!.tabs.size)
+
+        sessions.value = mapOf("m1" to core)
+        runCurrent()
+        core.terminals.getValue("t2").live = false
+        placements.value = mapOf("m1" to mapOf("t1" to Placement(space.id, null)))
+        runCurrent()
+
+        val state = manager.state("m1").value as WorkspaceState.Ready
+        assertEquals(listOf(listOf("t1")), state.workspace.space(space.id)!!.tabs.map { it.terminals })
+        assertNull(state.error)
     }
 
     @Test

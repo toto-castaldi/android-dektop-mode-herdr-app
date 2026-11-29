@@ -61,13 +61,42 @@ class RowRunsBuilderTest {
 
     @Test
     fun `narrow glyphs that fit the cell join the run of their style`() {
-        val runs = RowRunsBuilder.build(screen(cell("─"), cell("─"), cell("a"), cell("漢", width = CellWidth.WIDE)), 0) {
-            it == "─"
+        val glyphs = object : RowRunsBuilder.Glyphs {
+            override fun fitsCell(text: String) = text == "─"
         }
+        val runs = RowRunsBuilder.build(
+            screen(cell("─"), cell("─"), cell("a"), cell("漢", width = CellWidth.WIDE)),
+            0,
+            glyphs
+        )
 
         assertEquals(listOf("──a", "漢"), runs.texts.map { it.text })
         assertTrue(runs.texts[0].grouped)
         assertEquals(3, runs.texts[0].cells)
+    }
+
+    @Test
+    fun `a grapheme no font has is drawn as the replacement character in its own cell`() {
+        val glyphs = object : RowRunsBuilder.Glyphs {
+            override fun shown(text: String) = if (text == "\u0378") REPLACEMENT else text
+            override fun fitsCell(text: String) = text == REPLACEMENT || text == "⏵"
+        }
+        val runs = RowRunsBuilder.build(screen(cell("⏵"), cell("\u0378"), cell("a"), cell("✻")), 0, glyphs)
+
+        assertEquals(listOf("⏵\uFFFDa", "✻"), runs.texts.map { it.text })
+        assertEquals(listOf(0, 3), runs.texts.map { it.column })
+        assertEquals(3, runs.texts[0].cells)
+    }
+
+    @Test
+    fun `ascii text is not passed to the glyph lookup`() {
+        val asked = mutableListOf<String>()
+        val glyphs = object : RowRunsBuilder.Glyphs {
+            override fun shown(text: String) = text.also { asked += it }
+        }
+        RowRunsBuilder.build(screen(cell("a"), cell(" "), cell("●")), 0, glyphs)
+
+        assertEquals(listOf("●"), asked)
     }
 
     @Test
@@ -102,5 +131,6 @@ class RowRunsBuilderTest {
         const val INVERSE = 1 shl 4
         const val INVISIBLE = 1 shl 5
         const val UNDERLINE_SINGLE = 1 shl 8
+        const val REPLACEMENT = "\uFFFD"
     }
 }

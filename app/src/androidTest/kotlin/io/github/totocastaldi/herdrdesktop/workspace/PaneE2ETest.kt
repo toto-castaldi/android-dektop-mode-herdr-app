@@ -4,6 +4,7 @@ import android.app.ActivityOptions
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Paint
 import android.os.SystemClock
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
@@ -41,6 +42,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
 import io.github.totocastaldi.herdrdesktop.terminal.CellWidth
 import io.github.totocastaldi.herdrdesktop.terminal.FrameObserver
 import io.github.totocastaldi.herdrdesktop.terminal.ScreenSnapshot
+import io.github.totocastaldi.herdrdesktop.terminal.TerminalFonts
 import io.github.totocastaldi.herdrdesktop.terminal.TerminalSession
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -124,6 +126,53 @@ class PaneE2ETest {
     }
 
     /**
+     * A program that ends on the core closes its pane (BUG-005, REQ-WS-002): in a tab with two panes the other
+     * pane takes the whole tab; the only pane of a tab closes the tab and another one is selected; the space
+     * stays without tabs. The core document shows the same layout as the window.
+     */
+    @Test
+    fun endedTerminalsClosePanesAndTabs() {
+        assumeTrue("wsHost and wsUser not given", host != null && user != null)
+        val target = connect()
+        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        awaitTab(target) { PaneLayout.leaves(it.root).size == 1 }
+        val first = PaneLayout.leaves(tab(target).root).single()
+        val s1 = awaitSession { it.screenText().isNotBlank() }
+        rule.onNodeWithTag("split-right-${first.id}").performClick()
+        awaitTab(target) { PaneLayout.leaves(it.root).size == 2 }
+        val second = PaneLayout.leaves(tab(target).root)[1]
+        awaitSession { it !== s1 && it.screenText().isNotBlank() }
+        step()
+
+        // The new pane has the focus: its shell exits.
+        type("exit\n")
+        awaitTab(target) { PaneLayout.leaves(it.root).map { l -> l.id } == listOf(first.id) }
+        assertTrue(first.terminal!! in terminals(target))
+        assertFalse(second.terminal!! in terminals(target))
+        step()
+
+        // A second tab with one pane whose program exits: the tab closes and the first one is selected.
+        rule.onNodeWithText(text(R.string.workspace_new_tab)).performClick()
+        rule.waitUntil(TIMEOUT_MILLIS) { space(target).tabs.size == 2 && shownTabs(target) == 2 }
+        val other = space(target).tabs[1]
+        val lone = PaneLayout.leaves(other.root).single()
+        rule.waitUntil(TIMEOUT_MILLIS) { rule.onAllNodesWithTag("terminal-${lone.id}").fetchSemanticsNodes().size == 1 }
+        step()
+        rule.onNodeWithTag("terminal-${lone.id}").performClick()
+        type("exec sh -c 'sleep 1; exit 3'\n")
+        rule.waitUntil(TIMEOUT_MILLIS) { space(target).tabs.map { it.id } == listOf(space(target).tabs[0].id) }
+        rule.waitUntil(TIMEOUT_MILLIS) { shownTabs(target) == 1 }
+        rule.onNodeWithTag("terminal-${first.id}").assertExists()
+        step()
+
+        // The last pane of the last tab: the space stays, without tabs.
+        rule.onNodeWithTag("terminal-${first.id}").performClick()
+        type("exit\n")
+        rule.waitUntil(TIMEOUT_MILLIS) { space(target).tabs.isEmpty() && shownTabs(target) == 0 }
+        step()
+    }
+
+    /**
      * The mouse in a pane (REQ-DM-003): dragging selects text, the context menu copies it to the clipboard and
      * pastes the clipboard into the program, its pane actions split and close the pane, a click moves the focus,
      * and a program that turned mouse reporting on gets clicks and the wheel.
@@ -146,6 +195,60 @@ class PaneE2ETest {
         pasteFromClipboard(target, tag, first.terminal!!, s1)
         menuSplitsAndCloses(target, first, s1)
         mouseReporting(target, tag, first.terminal!!, s1)
+    }
+
+    /**
+     * BUG-004: the symbols coding agents draw reach their cells and the terminal fonts have a glyph for each;
+     * then Claude Code in bypass permissions mode shows `⏵⏵` in its status line (held on screen with
+     * `-e wsPauseMillis` for a screenshot). The drawing itself is covered by `CellPainterGlyphTest`.
+     */
+    @Test
+    fun agentSymbolsAreDrawnWithAFontThatHasThem() {
+        assumeTrue("wsHost and wsUser not given", host != null && user != null)
+        val target = connect()
+        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        awaitTab(target) { PaneLayout.leaves(it.root).size == 1 }
+        val first = PaneLayout.leaves(tab(target).root).single()
+        val session = awaitSession { it.screenText().isNotBlank() }
+        rule.onNodeWithTag("terminal-${first.id}").performClick()
+        // Sent through the core: a long line typed as injected key events may lose a key.
+        runBlocking {
+            val params = buildJsonObject {
+                put("terminal", first.terminal!!)
+                put("text", "clear; printf '${utf8Escaped(AGENT_SYMBOLS)}\\n'")
+            }
+            rpc(target).call("terminal.send", params)
+        }
+        rule.waitUntil(TIMEOUT_MILLIS) { session.snapshot().findLine(AGENT_SYMBOLS) != null }
+        val screen = session.snapshot()
+        val (column, row) = screen.findLine(AGENT_SYMBOLS)!!
+        val paint = Paint().apply { typeface = TerminalFonts.get(app.assets).regular }
+        AGENT_SYMBOLS.forEachIndexed { i, symbol ->
+            assertEquals(symbol.toString(), screen.cell(column + i, row).text)
+            assertEquals(CellWidth.NARROW, screen.cell(column + i, row).width)
+            assertTrue("no glyph for $symbol", paint.hasGlyph(symbol.toString()))
+        }
+        step()
+
+        type("clear; claude --dangerously-skip-permissions\n")
+        rule.waitUntil(AGENT_TIMEOUT_MILLIS) {
+            session.screenText().let { it.contains("bypass permissions on") || it.contains(TRUST_PROMPT) }
+        }
+        if (session.screenText().contains(TRUST_PROMPT)) {
+            // Claude Code asks once per session whether to trust the home folder; the answer lasts for that
+            // session only, so nothing of the host changes.
+            // Pressed through the core: an arrow key on the window moves Compose's focus instead.
+            pressKeys(target, first.terminal!!, "down")
+            Thread.sleep(SHORT_PAUSE_MILLIS)
+            pressKeys(target, first.terminal!!, "enter")
+            rule.waitUntil(AGENT_TIMEOUT_MILLIS) { session.screenText().contains("bypass permissions on") }
+        }
+        assertTrue(session.snapshot().rows().any { it.contains("⏵⏵ bypass permissions on") })
+        step()
+        repeat(2) {
+            key(KeyEvent.KEYCODE_C, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
+            Thread.sleep(SHORT_PAUSE_MILLIS)
+        }
     }
 
     /** A drag over a word selects it; Copia in the context menu puts it in the clipboard. */
@@ -477,6 +580,15 @@ class PaneE2ETest {
         return added
     }
 
+    /** Presses the named [keys] (`down`, `enter`, ...) in [terminal] on the core. */
+    private fun pressKeys(m: Machine, terminal: String, vararg keys: String) {
+        val params = buildJsonObject {
+            put("terminal", terminal)
+            put("keys", JsonArray(keys.map(::JsonPrimitive)))
+        }
+        runBlocking { rpc(m).call("terminal.keys", params) }
+    }
+
     private fun step() {
         rule.waitForIdle()
         if (pause > 0) Thread.sleep(pause)
@@ -492,6 +604,15 @@ class PaneE2ETest {
         ownSpaces += space.id
         return space.tabs.single()
     }
+
+    /** The only space (created by this test), as written in the core document. */
+    private fun space(m: Machine) =
+        runBlocking { WorkspaceClient(rpc(m)).document.load().workspace }.spaces.single().also { ownSpaces += it.id }
+
+    /** Tabs of the only space as the window shows them, or -1 without one. */
+    private fun shownTabs(m: Machine): Int =
+        (container.workspaces.state(m.id).value as? WorkspaceState.Ready)?.workspace?.spaces?.singleOrNull()?.tabs?.size
+            ?: -1
 
     private fun awaitTab(m: Machine, done: (Tab) -> Boolean) {
         rule.waitUntil(TIMEOUT_MILLIS) {
@@ -552,6 +673,10 @@ class PaneE2ETest {
 
     private companion object {
         const val NAME = "pane-e2e"
+
+        /** Symbols Claude Code draws in its interface, one narrow cell each (BUG-004). */
+        const val AGENT_SYMBOLS = "⏵⏸✻✳✶✢·⎿●❯↓⇆✽⏺⎯"
+        const val TRUST_PROMPT = "Yes, I trust this folder"
         const val KEY_ALIAS = "e2e-workspace"
         const val TIMEOUT_MILLIS = 40_000L
         const val AGENT_TIMEOUT_MILLIS = 60_000L

@@ -91,9 +91,33 @@ val terminalFontAssets = tasks.register<ZipAssets>("terminalFontAssets") {
     )
 }
 
+// Symbol fallback fonts for glyphs JetBrains Mono lacks (BUG-004), from the Noto releases, unhinted.
+fun notoSymbolsAssets(family: String, catalogKey: String, licenseAsset: String?): TaskProvider<ZipAssets> {
+    val version = catalogVersion(catalogKey)
+    val file = "$family-v$version.zip"
+    val download = tasks.register<VerifiedDownload>("download$family") {
+        url.set("https://github.com/notofonts/symbols/releases/download/$family-v$version/$file")
+        sha256.set(catalogVersion("$catalogKey-sha256"))
+        output.set(downloadCache.resolve(file))
+    }
+    return tasks.register<ZipAssets>("${family.replaceFirstChar { it.lowercase() }}Assets") {
+        archive.set(download.flatMap { it.output })
+        entries.set(
+            mapOf("$family/unhinted/ttf/$family-Regular.ttf" to "terminal-font/$family-Regular.ttf") +
+                listOfNotNull(licenseAsset?.let { "OFL.txt" to it })
+        )
+    }
+}
+
+val symbolFontAssets = listOf(
+    notoSymbolsAssets("NotoSansSymbols2", "noto-sans-symbols2", "terminal-font/Noto-OFL.txt"),
+    notoSymbolsAssets("NotoSansSymbols", "noto-sans-symbols", licenseAsset = null)
+)
+
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(terminalFontAssets, ZipAssets::assets)
+        symbolFontAssets.forEach { variant.sources.assets?.addGeneratedSourceDirectory(it, ZipAssets::assets) }
     }
 }
 

@@ -43,7 +43,23 @@ class TerminalFontsTest {
         assertEquals(true, paint.hasGlyph("漢"))
     }
 
-    private companion object {
+    @Test
+    fun theSymbolsOfCodingAgentsHaveARealGlyph() {
+        // BUG-004: these were drawn as empty boxes with only JetBrains Mono and the system fallback.
+        val paint = Paint().apply {
+            typeface = fonts.regular
+            textSize = TEXT_SIZE
+        }
+
+        val missing = AGENT_SYMBOLS.filterNot { paint.hasGlyph(it) }
+
+        assertEquals(emptyList<String>(), missing)
+    }
+
+    internal companion object {
         const val TEXT_SIZE = 20f
+
+        /** Symbols Claude Code draws in its interface (status line, spinners, tool output, prompt). */
+        val AGENT_SYMBOLS = listOf("⏵", "⏸", "✻", "✳", "✶", "✢", "·", "⎿", "●", "❯", "↓", "⇆", "✽", "⏺", "⎯")
     }
 }

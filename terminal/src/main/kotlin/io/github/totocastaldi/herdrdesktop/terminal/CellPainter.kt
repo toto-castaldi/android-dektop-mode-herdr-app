@@ -26,8 +26,17 @@ internal class CellPainter(textSizePx: Float, private val fonts: TerminalFonts) 
     private val cellAdvance: Float
     val metrics: CellMetrics
 
-    /** Whether a glyph advances by exactly one cell, so that it can join a grouped text run. */
-    private val fits = HashMap<String, Boolean>()
+    /** Non-ASCII graphemes as drawn: the text shown for them and its advance, measured once. */
+    private class Glyph(val text: String, val advance: Float)
+
+    private val glyphs = HashMap<String, Glyph>()
+
+    /** What [RowRunsBuilder] asks about non-ASCII graphemes, answered from [glyphs]. */
+    private val lookup = object : RowRunsBuilder.Glyphs {
+        override fun shown(text: String) = glyph(text).text
+
+        override fun fitsCell(text: String) = abs(glyph(text).advance - cellAdvance) < FIT_TOLERANCE_PX
+    }
 
     /** A recorded row and the content it was recorded from. */
     private class RowEntry(val ints: IntArray, val node: RenderNode)
@@ -112,7 +121,7 @@ internal class CellPainter(textSizePx: Float, private val fonts: TerminalFonts) 
     }
 
     private fun drawRow(canvas: Canvas, screen: ScreenRows, row: Int, top: Float) {
-        val runs = RowRunsBuilder.build(screen, row, ::fitsCell)
+        val runs = RowRunsBuilder.build(screen, row, lookup)
         val cw = metrics.widthPx.toFloat()
         for (bg in runs.backgrounds) {
             fill.color = OPAQUE or bg.color
@@ -121,9 +130,33 @@ internal class CellPainter(textSizePx: Float, private val fonts: TerminalFonts) 
         for (text in runs.texts) drawText(canvas, text, text.column * cw, top)
     }
 
-    private fun fitsCell(text: String): Boolean {
-        if (fits.size > MAX_GLYPHS) fits.clear()
-        return fits.getOrPut(text) { abs(measure.measureText(text) - cellAdvance) < FIT_TOLERANCE_PX }
+    /**
+     * The glyph of a non-ASCII grapheme: the grapheme itself if a font of the fallback chain has it (or has its
+     * first code point, for sequences the fonts do not know as a whole), otherwise the replacement character.
+     */
+    private fun glyph(text: String): Glyph {
+        glyphs[text]?.let { return it }
+        if (glyphs.size > MAX_GLYPHS) glyphs.clear()
+        val first = String(Character.toChars(text.codePointAt(0)))
+        val known = measure.hasGlyph(text) || (first != text && measure.hasGlyph(first))
+        val shown = if (known) text else REPLACEMENT
+        return Glyph(shown, glyphs[shown]?.advance ?: measure.measureText(shown)).also { glyphs[text] = it }
+    }
+
+    /**
+     * Draws one grapheme over [cells] cells from [x]: a glyph narrower than its cells is centered, a wider one
+     * (fallback fonts are not monospaced) is narrowed to them, so that it never covers the next cell.
+     */
+    private fun drawGlyph(canvas: Canvas, text: String, cells: Int, x: Float, baseline: Float) {
+        val width = cells * metrics.widthPx.toFloat()
+        val advance = glyph(text).advance
+        if (advance > width + FIT_TOLERANCE_PX) {
+            paint.textScaleX = width / advance
+            canvas.drawText(text, x, baseline, paint)
+            paint.textScaleX = 1f
+        } else {
+            canvas.drawText(text, x + ((width - advance) / 2).coerceAtLeast(0f), baseline, paint)
+        }
     }
 
     private fun drawText(canvas: Canvas, run: TextRun, x: Float, top: Float) {
@@ -134,7 +167,11 @@ internal class CellPainter(textSizePx: Float, private val fonts: TerminalFonts) 
         // (REQ-NFR-003, docs/design/terminal.md), so italic text is drawn upright.
         paint.typeface = if (run.grouped) fonts.face(style.bold, italic = false) else fonts.regular
         val width = run.cells * metrics.widthPx.toFloat()
-        if (run.text.isNotBlank()) canvas.drawText(run.text, x, top + ascent, paint)
+        when {
+            run.text.isBlank() -> Unit
+            run.grouped -> canvas.drawText(run.text, x, top + ascent, paint)
+            else -> drawGlyph(canvas, run.text, run.cells, x, top + ascent)
+        }
         fill.color = paint.color
         val ch = metrics.heightPx.toFloat()
         val line = (ch / LINE_DIVISOR).coerceAtLeast(1f)
@@ -158,12 +195,7 @@ internal class CellPainter(textSizePx: Float, private val fonts: TerminalFonts) 
 
             CursorStyle.BLOCK -> {
                 canvas.drawRect(x, y, x + cw, y + ch, fill)
-                val text = s.textAt(cursor.column, cursor.row)
-                if (text.isNotBlank()) {
-                    paint.color = OPAQUE or s.background
-                    paint.typeface = fonts.regular
-                    canvas.drawText(text, x, y + ascent, paint)
-                }
+                drawCursorText(canvas, s, cursor, x, y)
             }
 
             CursorStyle.BLOCK_HOLLOW -> {
@@ -172,6 +204,20 @@ internal class CellPainter(textSizePx: Float, private val fonts: TerminalFonts) 
                 canvas.drawRect(x + line / 2, y + line / 2, x + cw - line / 2, y + ch - line / 2, fill)
                 fill.style = Paint.Style.FILL
             }
+        }
+    }
+
+    /** The text under a block cursor, in the background color. */
+    private fun drawCursorText(canvas: Canvas, s: ScreenRows, cursor: Cursor, x: Float, y: Float) {
+        val text = s.textAt(cursor.column, cursor.row)
+        if (text.isBlank()) return
+        paint.color = OPAQUE or s.background
+        paint.typeface = fonts.regular
+        if (text.length == 1 && text[0].code < ASCII_END) {
+            canvas.drawText(text, x, y + ascent, paint)
+        } else {
+            val cells = if (s.widthAt(cursor.column, cursor.row) == CellWidth.WIDE) 2 else 1
+            drawGlyph(canvas, glyph(text).text, cells, x, y + ascent)
         }
     }
 
@@ -185,5 +231,7 @@ internal class CellPainter(textSizePx: Float, private val fonts: TerminalFonts) 
         const val LOAD_FACTOR = 0.75f
         const val MAX_GLYPHS = 4_096
         const val FIT_TOLERANCE_PX = 0.5f
+        const val REPLACEMENT = "\uFFFD"
+        const val ASCII_END = 0x7F
     }
 }

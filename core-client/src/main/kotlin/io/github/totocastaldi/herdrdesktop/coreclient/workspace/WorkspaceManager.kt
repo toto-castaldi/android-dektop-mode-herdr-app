@@ -46,7 +46,7 @@ sealed interface WorkspaceState {
  * a reconnection) loads them again from the core; actions run one at a time per machine and the state
  * shown is the core's answer, never a local guess. The first read of a session first moves into the app's
  * document the app's spaces left in its old document or in the desktop app's one ([migrate]). After every action
- * the document follows the labels of the live terminals ([adopt]).
+ * the document follows the labels of the live terminals and closes the panes of the ended ones ([adopt]).
  */
 class WorkspaceManager(
     private val sessions: StateFlow<Map<String, CoreRpc>>,
@@ -134,11 +134,13 @@ class WorkspaceManager(
             val current = { sessions.value[machineId] === rpc }
             try {
                 val (acted, result) = client.action()
-                var terminals = client.terminals.list()
-                // Terminals that agents placed in the app's spaces, or took out of them (REQ-WS-003).
+                var terminals = client.terminals.list(all = true)
+                // Terminals that agents placed in the app's spaces, or took out of them (REQ-WS-003), and
+                // panes whose terminal has ended (REQ-WS-002).
                 val (snapshot, labelled) = client.adopt(acted, terminals)
-                if (labelled) terminals = client.terminals.list()
-                if (current()) state.value = WorkspaceState.Ready(snapshot.workspace, terminals)
+                if (labelled) terminals = client.terminals.list(all = true)
+                val live = terminals.filterValues { it.live }
+                if (current()) state.value = WorkspaceState.Ready(snapshot.workspace, live)
                 result
             } catch (e: CancellationException) {
                 throw e
