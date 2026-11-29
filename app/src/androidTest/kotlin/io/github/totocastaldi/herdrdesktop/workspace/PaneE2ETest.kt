@@ -124,6 +124,53 @@ class PaneE2ETest {
     }
 
     /**
+     * A program that ends on the core closes its pane (BUG-005, REQ-WS-002): in a tab with two panes the other
+     * pane takes the whole tab; the only pane of a tab closes the tab and another one is selected; the space
+     * stays without tabs. The core document shows the same layout as the window.
+     */
+    @Test
+    fun endedTerminalsClosePanesAndTabs() {
+        assumeTrue("wsHost and wsUser not given", host != null && user != null)
+        val target = connect()
+        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        awaitTab(target) { PaneLayout.leaves(it.root).size == 1 }
+        val first = PaneLayout.leaves(tab(target).root).single()
+        val s1 = awaitSession { it.screenText().isNotBlank() }
+        rule.onNodeWithTag("split-right-${first.id}").performClick()
+        awaitTab(target) { PaneLayout.leaves(it.root).size == 2 }
+        val second = PaneLayout.leaves(tab(target).root)[1]
+        awaitSession { it !== s1 && it.screenText().isNotBlank() }
+        step()
+
+        // The new pane has the focus: its shell exits.
+        type("exit\n")
+        awaitTab(target) { PaneLayout.leaves(it.root).map { l -> l.id } == listOf(first.id) }
+        assertTrue(first.terminal!! in terminals(target))
+        assertFalse(second.terminal!! in terminals(target))
+        step()
+
+        // A second tab with one pane whose program exits: the tab closes and the first one is selected.
+        rule.onNodeWithText(text(R.string.workspace_new_tab)).performClick()
+        rule.waitUntil(TIMEOUT_MILLIS) { space(target).tabs.size == 2 && shownTabs(target) == 2 }
+        val other = space(target).tabs[1]
+        val lone = PaneLayout.leaves(other.root).single()
+        rule.waitUntil(TIMEOUT_MILLIS) { rule.onAllNodesWithTag("terminal-${lone.id}").fetchSemanticsNodes().size == 1 }
+        step()
+        rule.onNodeWithTag("terminal-${lone.id}").performClick()
+        type("sh -c 'sleep 1; exit 3'\n")
+        rule.waitUntil(TIMEOUT_MILLIS) { space(target).tabs.map { it.id } == listOf(space(target).tabs[0].id) }
+        rule.waitUntil(TIMEOUT_MILLIS) { shownTabs(target) == 1 }
+        rule.onNodeWithTag("terminal-${first.id}").assertExists()
+        step()
+
+        // The last pane of the last tab: the space stays, without tabs.
+        rule.onNodeWithTag("terminal-${first.id}").performClick()
+        type("exit\n")
+        rule.waitUntil(TIMEOUT_MILLIS) { space(target).tabs.isEmpty() && shownTabs(target) == 0 }
+        step()
+    }
+
+    /**
      * The mouse in a pane (REQ-DM-003): dragging selects text, the context menu copies it to the clipboard and
      * pastes the clipboard into the program, its pane actions split and close the pane, a click moves the focus,
      * and a program that turned mouse reporting on gets clicks and the wheel.
@@ -492,6 +539,15 @@ class PaneE2ETest {
         ownSpaces += space.id
         return space.tabs.single()
     }
+
+    /** The only space (created by this test), as written in the core document. */
+    private fun space(m: Machine) =
+        runBlocking { WorkspaceClient(rpc(m)).document.load().workspace }.spaces.single().also { ownSpaces += it.id }
+
+    /** Tabs of the only space as the window shows them, or -1 without one. */
+    private fun shownTabs(m: Machine): Int =
+        (container.workspaces.state(m.id).value as? WorkspaceState.Ready)?.workspace?.spaces?.singleOrNull()?.tabs?.size
+            ?: -1
 
     private fun awaitTab(m: Machine, done: (Tab) -> Boolean) {
         rule.waitUntil(TIMEOUT_MILLIS) {
