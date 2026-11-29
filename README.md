@@ -119,7 +119,7 @@ L'APK di debug è in `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Build dogfood
 
-Per usare l'app sul dispositivo mentre si sviluppano e testano le build di debug c'è la variante `dogfood`: ottimizzata con R8, non debuggabile, firmata con una chiave propria e con application id `io.github.totocastaldi.herdrdesktop.dogfood`, nome "Herdr Dogfood" e icona arancione. Si installa accanto alla build di debug: reinstallare o testare la build di debug non la tocca, e le sue macchine, chiavi e host key confermate restano separate.
+Per usare l'app sul dispositivo mentre si sviluppano e testano le build di debug c'è la variante `dogfood`: ottimizzata con R8, non debuggabile, firmata con una chiave propria e con application id `io.github.totocastaldi.herdrdesktop.dogfood`, nome "Herdr Dogfood" e un'icona propria con l'ariete di Herdr. Si installa accanto alla build di debug: reinstallare o testare la build di debug non la tocca, e le sue macchine, chiavi e host key confermate restano separate.
 
 1. Creare una volta la chiave di firma, fuori dal repository (per esempio in `~/.config/herdr-desktop/`, con permessi `600`):
 
