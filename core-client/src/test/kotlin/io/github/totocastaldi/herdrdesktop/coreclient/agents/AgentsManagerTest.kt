@@ -141,9 +141,16 @@ class AgentsManagerTest {
         assertEquals(9_000L, since("t1"))
         assertEquals(listOf("events.subscribe", "terminal.get"), timed.calls)
 
+        // The program ends and the core clears the state: the clearing is the change, at the core's time.
+        timed.records["t1"] = """{"address":"t1","status":null,"reported":true,"status_ms":12000}"""
+        timed.emit(status(103, "t1", null))
+        runCurrent()
+        assertEquals(12_000L, since("t1"))
+        assertEquals(AgentState.IDLE, manager.stateOf("t1"))
+
         // The core cannot answer: the time stays unknown rather than guessed, and the agents keep updating.
         timed.records.remove("t1")
-        timed.emit(status(103, "t1", "working"))
+        timed.emit(status(104, "t1", "working"))
         runCurrent()
         assertEquals(null, since("t1"))
         assertEquals(AgentState.WORKING, manager.stateOf("t1"))

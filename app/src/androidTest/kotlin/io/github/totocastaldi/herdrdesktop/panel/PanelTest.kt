@@ -18,8 +18,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -144,20 +145,16 @@ class PanelTest {
     fun draggingTheEdgeResizesThePanelWithinItsLimits() {
         showFrame()
         val start = rule.onNodeWithTag(PanelTags.PANEL).getUnclippedBoundsInRoot().width
-        rule.onNodeWithTag(PanelTags.EDGE).performMouseInput {
-            press()
-            moveBy(Offset(100f.dpToPx(this), 0f))
-            release()
+        rule.onNodeWithTag(PanelTags.EDGE).performTouchInput {
+            swipe(center, center + Offset(100f.dpToPx(this), 0f), SWIPE_MILLIS)
         }
         rule.waitForIdle()
         val wider = layout.value.widthDp
         assertTrue("width $wider after dragging right from 280", wider > 330f)
         assertTrue(rule.onNodeWithTag(PanelTags.PANEL).getUnclippedBoundsInRoot().width > start)
 
-        rule.onNodeWithTag(PanelTags.EDGE).performMouseInput {
-            press()
-            moveBy(Offset((-2_000f).dpToPx(this), 0f))
-            release()
+        rule.onNodeWithTag(PanelTags.EDGE).performTouchInput {
+            swipe(center, center + Offset((-2_000f).dpToPx(this), 0f), SWIPE_MILLIS)
         }
         rule.waitForIdle()
         assertEquals(PanelLayout.MIN_WIDTH_DP, layout.value.widthDp)
@@ -167,19 +164,19 @@ class PanelTest {
     fun draggingTheDividerMovesTheSplitBetweenSpacesAndAgents() {
         showFrame()
         val spacesHeight = rule.onNodeWithTag(PanelTags.SPACES).getUnclippedBoundsInRoot().height
-        rule.onNodeWithTag(PanelTags.DIVIDER).performMouseInput {
-            press()
-            moveBy(Offset(0f, 120f.dpToPx(this)))
-            release()
+        rule.onNodeWithTag(PanelTags.DIVIDER).performTouchInput {
+            swipe(center, center + Offset(0f, 120f.dpToPx(this)), SWIPE_MILLIS)
         }
         rule.waitForIdle()
         assertTrue("split ${layout.value.split}", layout.value.split > 0.55f)
         assertTrue(rule.onNodeWithTag(PanelTags.SPACES).getUnclippedBoundsInRoot().height > spacesHeight)
 
-        rule.onNodeWithTag(PanelTags.DIVIDER).performMouseInput {
-            press()
-            moveBy(Offset(0f, (-5_000f).dpToPx(this)))
-            release()
+        rule.onNodeWithTag(PanelTags.DIVIDER).performTouchInput {
+            swipe(
+                center,
+                center + Offset(0f, (-5_000f).dpToPx(this)),
+                SWIPE_MILLIS
+            )
         }
         rule.waitForIdle()
         assertEquals(PanelLayout.MIN_SPLIT, layout.value.split)
@@ -271,5 +268,7 @@ class PanelTest {
         assertEquals(listOf("agent t2"), calls)
     }
 }
+
+private const val SWIPE_MILLIS = 400L
 
 private fun Float.dpToPx(scope: androidx.compose.ui.unit.Density) = with(scope) { this@dpToPx.dp.toPx() }

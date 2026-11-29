@@ -38,13 +38,14 @@ data class AgentRecord(
 
     /**
      * When the shown state began, in the core's epoch milliseconds: the core's `status_ms` (last change of the
-     * reported state) for a terminal that reports one, else its `created_ms`; null while not known yet (a
-     * `status` event changed the state and the core's time is still to be read).
+     * reported state, also when the core cleared it because the reporting program ended) for a terminal that
+     * ever reported, else its `created_ms`; null while not known yet (a `status` event changed the state and
+     * the core's time is still to be read).
      */
-    val since: Long? get() = if (status != null) statusMs else createdMs
+    val since: Long? get() = statusMs ?: createdMs.takeIf { !reported }
 
-    /** True while the reported state is shown without the core's time of its change. */
-    val timeMissing: Boolean get() = live && status != null && statusMs == null
+    /** True while a reported state is shown without the core's time of its change. */
+    val timeMissing: Boolean get() = live && reported && statusMs == null
 
     /** Terminal name, else the reporting program, else the title, else the address. */
     val displayName: String get() = name?.takeIf { it.isNotBlank() } ?: app ?: title.ifBlank { address }

@@ -6,7 +6,7 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P1",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "us/US-017-pannello-laterale-spazi-agenti",
   "dependencies": [
     "TEC-012"
@@ -32,5 +32,8 @@
     "Tutti i nuovi testi sono risorse in inglese (REQ-NFR-005).",
     "Test unitari per la logica di raggruppamento per macchina e per i limiti di larghezza e divisione; test strumentali del pannello (chiusura, riapertura, trascinamento, Add machine).",
     "Verificato sul Pixel 11 Pro in Desktop Mode con mouse, con almeno due macchine collegate a herdr-core reali."
-  ]
+  ],
+  "outcome": "Pannello laterale a sinistra (app/panel: PanelFrame, SpacesSection, SpaceGroups, PanelLayout, PanelPrefs): Spaces con tutte le macchine configurate, stato e '+' (crea lo spazio sul core e lo seleziona) e sotto ogni macchina collegata i suoi spazi con menu rinomina/sposta/chiudi; Agents sotto con stato, nome, macchina e tempo nello stato; '+ Add machine' in fondo apre la schermata delle macchine; niente Settings; sidebar a destra rimossa. Icone «/» e Ctrl+Shift+A chiudono e riaprono; bordo destro (200-480 dp) e divisore (20-80%) trascinabili; aperto/chiuso, larghezza e divisione in SharedPreferences, mai sul core. Tempo nello stato (REQ-AGT-001 aggiornato): status_ms del core da snapshot e terminal.get (riletto dopo ogni evento status che cambia lo stato, anche quando il core toglie lo stato a fine programma), created_ms per i terminali che non hanno mai riportato; tempo sconosciuto non mostrato; verificato sul core reale 0.1.22. Nuovi testi in risorse inglesi. Test: unitari PanelLayoutTest, SpaceGroupsTest, ElapsedTest, AgentsManagerTest (tempo del core); strumentali PanelTest (chiusura, riapertura, trascinamento bordo e divisore, Add machine, spazi per macchina, menu per macchina, tempo nelle righe), WorkspaceContentTest e MainActivityTest adattati: 25/25 sul Pixel 11 Pro; test E2E aggiornati ai nuovi tag (newSpaceTag/spaceTag) ma non rieseguiti. Verifica sul Pixel 11 Pro in Desktop Mode (monitor esterno, eventi mouse via adb input mouse): trascinamento bordo e divisore, chiusura/riapertura, persistenza dopo force-stop e riavvio; e2e con due herdr-core reali collegati (crilin e il core locale nel Linux Terminal, host key confrontate con known_hosts): '+' crea lo spazio su ciascuna macchina e lo apre, selezione di uno spazio dell'altra macchina, agenti delle due macchine con stato/macchina/tempo (Working 0s, Blocked, Idle che riparte da 0 a fine comando), selezione di un agente che porta in primo piano il suo pane su un'altra macchina, chiusura degli spazi dal menu del pannello; peek non riprovato a mano (comportamento invariato, coperto da WorkspaceContentTest). Logcat senza chiavi, password o contenuto dei terminali; nessuna nuova dipendenza.",
+  "changelog": "Added: pannello laterale con gli spazi di tutte le macchine e gli agenti, chiudibile e ridimensionabile, con il tempo nello stato di ogni agente",
+  "closed_at": "2026-11-29"
 }
