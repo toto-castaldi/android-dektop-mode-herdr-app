@@ -5,17 +5,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.totocastaldi.herdrdesktop.R
 import io.github.totocastaldi.herdrdesktop.agents.PeekRequest
+import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentRecord
+import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentSnapshot
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Axis
+import io.github.totocastaldi.herdrdesktop.coreclient.workspace.PaneNode
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Space
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.TerminalInfo
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Workspace
@@ -25,6 +32,7 @@ import io.github.totocastaldi.herdrdesktop.keyboard.KeyboardLink
 import io.github.totocastaldi.herdrdesktop.keyboard.Shortcut
 import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -195,6 +203,67 @@ class WorkspaceContentTest {
             ),
             calls
         )
+    }
+
+    /** Unnamed tabs show the terminal of their active pane and the state of its agent (REQ-WS-001, US-016). */
+    @Test
+    fun unnamedTabsShowTheTerminalOfTheirActivePaneAndTheAgentState() {
+        val inSpace = mapOf(AgentRecord.APP_SPACE_LABEL to "sp1")
+        val shell = AgentRecord("t1", title = "toto@walle: ~/herdr", labels = inSpace)
+        val agent = AgentRecord("t4", reported = true, status = "working", app = "claude", turn = 1, labels = inSpace)
+        val split = WorkspaceEdits.singlePaneTab("tb1", "p1", "t1").let { tab ->
+            val root = tab.root as PaneNode.Split
+            tab.copy(root = root.copy(children = root.children + PaneNode.Leaf("p4", "t4")))
+        }
+        val space = state.workspace.spaces[0].let { it.copy(tabs = listOf(split) + it.tabs.drop(1)) }
+        val withAgent = state.copy(workspace = Workspace(listOf(space) + state.workspace.spaces.drop(1)))
+        var terminals by mutableStateOf(AgentSnapshot(1, mapOf("t1" to shell, "t4" to agent)))
+        val keys = MutableSharedFlow<Shortcut>(extraBufferCapacity = 8)
+        rule.setContent {
+            MaterialTheme {
+                val links = WorkspaceLinks(window = WindowOptions(keyboard = KeyboardLink(keys)), terminals = terminals)
+                WorkspaceContent("walle", withAgent, actions, onBack = {}, links = links)
+            }
+        }
+        fun press(shortcut: Shortcut) {
+            rule.waitForIdle()
+            rule.runOnIdle { keys.tryEmit(shortcut) }
+            rule.waitForIdle()
+        }
+
+        rule.onNodeWithTag("tab-0").assertTextEquals("toto@walle: ~/herdr")
+        rule.onNodeWithTag("tab-0-state").assertDoesNotExist()
+        rule.onNodeWithTag("tab-1").assertTextEquals("logs")
+
+        press(Shortcut.NEXT_PANE)
+        rule.onNodeWithTag("tab-0").assertTextEquals("claude")
+        rule.onNodeWithTag("tab-0-state", useUnmergedTree = true)
+            .assertContentDescriptionEquals(text(R.string.agent_working))
+
+        terminals = terminals.copy(records = terminals.records + ("t4" to agent.copy(status = "blocked")))
+        rule.onNodeWithTag("tab-0-state", useUnmergedTree = true)
+            .assertContentDescriptionEquals(text(R.string.agent_blocked))
+
+        press(Shortcut.PREVIOUS_PANE)
+        terminals = terminals.copy(records = terminals.records + ("t1" to shell.copy(title = "vim README.md")))
+        rule.onNodeWithTag("tab-0").assertTextEquals("vim README.md")
+        rule.onNodeWithTag("tab-0-state").assertDoesNotExist()
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    /** A long name ends with an ellipsis instead of widening the tab (US-016). */
+    @Test
+    fun longTabNamesAreTruncated() {
+        val long = "agente-con-un-nome-molto-lungo-".repeat(8)
+        val terminals = AgentSnapshot(1, mapOf("t1" to AgentRecord("t1", title = long)))
+        rule.setContent {
+            MaterialTheme {
+                WorkspaceContent("walle", state, actions, onBack = {}, WorkspaceLinks(terminals = terminals))
+            }
+        }
+        val bounds = rule.onNodeWithTag("tab-0").getUnclippedBoundsInRoot()
+        assertTrue(bounds.right - bounds.left <= 220.dp)
+        rule.onNodeWithTag("tab-1").assertIsDisplayed()
     }
 
     /** Closing from the keyboard asks first, as the buttons do. */

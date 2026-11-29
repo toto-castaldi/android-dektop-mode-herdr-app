@@ -39,6 +39,7 @@ import io.github.totocastaldi.herdrdesktop.WindowTarget
 import io.github.totocastaldi.herdrdesktop.agents.PaneFocus
 import io.github.totocastaldi.herdrdesktop.agents.PeekRequest
 import io.github.totocastaldi.herdrdesktop.agents.WindowSelect
+import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentSnapshot
 import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentsManager
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Axis
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Space
@@ -81,6 +82,7 @@ fun WorkspaceScreen(
     val rpc = container.connections.sessions.collectAsState().value[machineId]
     val host = remember(rpc) { rpc?.let { PaneHost(it, container.scope, container.frameObserver) } }
     val shown = rememberShownAgents(container.agents, machineId)
+    val terminals = container.agents.snapshots.collectAsState().value[machineId]
     val agents = AgentLink(
         requests.focus?.takeIf { it.machineId == machineId },
         shown,
@@ -89,7 +91,7 @@ fun WorkspaceScreen(
         requests.onSelected,
         requests.onSelectDone
     )
-    WorkspaceContent(machine?.name.orEmpty(), state, actions, onBack, WorkspaceLinks(agents, window, host))
+    WorkspaceContent(machine?.name.orEmpty(), state, actions, onBack, WorkspaceLinks(agents, window, host, terminals))
 }
 
 /** What the user can do on the panes of a tab; each action is sent to the core. */
@@ -236,12 +238,14 @@ class WindowOptions(
 
 /**
  * What the screen shares with the rest of its window: the agents sidebar, the window itself and how its panes
- * reach their terminals ([host], null when the screen only shows the layout).
+ * reach their terminals ([host], null when the screen only shows the layout); [terminals] are the core's
+ * terminals with their names, titles and agent states, which the tab bar shows.
  */
 class WorkspaceLinks(
     val agents: AgentLink = AgentLink(),
     val window: WindowOptions = WindowOptions(),
-    val host: PaneHost? = null
+    val host: PaneHost? = null,
+    val terminals: AgentSnapshot? = null
 )
 
 /**
@@ -307,6 +311,7 @@ private fun ReadyContent(
     val agents = links.agents
     val spaces = state.workspace.spaces
     val selectedTabs = rememberSaveable(saver = TabSelectionSaver) { mutableStateMapOf() }
+    val tabs = rememberTabView(links.terminals)
     var known by remember { mutableStateOf<Set<String>?>(null) }
     var prompt by remember { mutableStateOf<Prompt?>(null) }
 
@@ -346,7 +351,7 @@ private fun ReadyContent(
     LaunchedEffect(onScreen) { agents.onShown(onScreen) }
     val controls = Controls(actions) { prompt = it }
     val spaceLabel = { index: Int, s: Space -> WorkspaceNames.displayName(s, state::cwdOf) ?: "${index + 1}" }
-    val current = SpaceRef(space, tab, state)
+    val current = SpaceRef(space, tab, state, tabs)
     val keys = KeyTarget(current, controls, spaceLabel, onSelectSpace) { s, t -> selectedTabs[s] = t }
     WorkspaceShortcuts(links.window.keyboard.shortcuts, keys)
 
@@ -365,7 +370,7 @@ private fun ReadyContent(
                 SpaceContent(current, controls, links, peek == null) {
                     selectedTabs[it.first] = it.second
                 }
-                PeekOver(SpaceRef(space, tab, state), actions, links)
+                PeekOver(current, actions, links)
             }
         }
     }
@@ -425,14 +430,14 @@ private fun tabShortcut(shortcut: Shortcut, t: KeyTarget) {
             t.controls.actions.createTab(space.id, WorkspaceNames.newTabFolder(space, tab, t.ref.state::cwdOf))
 
         shortcut == Shortcut.CLOSE_TAB && tab != null ->
-            t.controls.prompt(Prompt.CloseTab(space.id, tab, WorkspaceNames.tabLabel(tab, space.tabs.indexOf(tab))))
+            t.controls.prompt(Prompt.CloseTab(space.id, tab, t.ref.tabs.title(space, tab).text))
 
         step != 0 -> cycle(space.tabs.map { it.id }, tab?.id, step)?.let { t.onSelectTab(space.id, it) }
     }
 }
 
-/** The selected space and tab (none when null), with the core state they show. */
-private class SpaceRef(val space: Space?, val tab: Tab?, val state: WorkspaceState.Ready)
+/** The selected space and tab (none when null), with the core state they show and how tabs are shown. */
+private class SpaceRef(val space: Space?, val tab: Tab?, val state: WorkspaceState.Ready, val tabs: TabView)
 
 /** Tabs and panes of the selected space; [active] is false while a peek over them has the keyboard. */
 @Composable
@@ -451,7 +456,7 @@ private fun SpaceContent(
         return
     }
     Column(Modifier.fillMaxSize()) {
-        TabBar(space, tab?.id, controls, { onSelectTab(space.id to it) }) {
+        TabBar(space, tab?.id, controls, ref.tabs, { onSelectTab(space.id to it) }) {
             controls.actions.createTab(space.id, WorkspaceNames.newTabFolder(space, tab, state::cwdOf))
         }
         HorizontalDivider()
@@ -460,7 +465,7 @@ private fun SpaceContent(
         } else {
             val focusPane = links.agents.focus?.location?.takeIf { it.tabId == tab.id }?.paneId
             val request = PaneFocusRequest(focusPane, active, links.agents.focus, links.window.keyboard.shortcuts)
-            TabPanes(space.id, tab, state, controls, links.host, request)
+            TabPanes(space.id, tab, state, controls, links.host, request, ref.tabs.focusedPanes)
         }
     }
 }
@@ -481,7 +486,7 @@ private fun PeekOver(ref: SpaceRef, actions: WorkspaceActions, links: WorkspaceL
 }
 
 /** The selected tab of each space (space id to tab id), kept with the window's saved state. */
-private val TabSelectionSaver = Saver<SnapshotStateMap<String, String>, ArrayList<String>>(
+internal val TabSelectionSaver = Saver<SnapshotStateMap<String, String>, ArrayList<String>>(
     save = { map -> ArrayList(map.flatMap { (space, tab) -> listOf(space, tab) }) },
     restore = { list -> mutableStateMapOf<String, String>().apply { list.chunked(2).forEach { put(it[0], it[1]) } } }
 )

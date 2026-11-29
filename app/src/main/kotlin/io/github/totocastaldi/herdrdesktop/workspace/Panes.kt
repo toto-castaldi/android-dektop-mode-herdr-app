@@ -24,6 +24,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -43,6 +44,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Axis
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.PaneLayout
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.PaneNode
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Tab
+import io.github.totocastaldi.herdrdesktop.coreclient.workspace.TabTitles
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
 import io.github.totocastaldi.herdrdesktop.keyboard.Shortcut
 import io.github.totocastaldi.herdrdesktop.keyboard.cycle
@@ -66,12 +68,14 @@ internal fun TabPanes(
     state: WorkspaceState.Ready,
     controls: Controls,
     host: PaneHost?,
-    focusRequest: PaneFocusRequest = PaneFocusRequest()
+    focusRequest: PaneFocusRequest = PaneFocusRequest(),
+    focusedPanes: MutableMap<String, String> = remember { mutableStateMapOf() }
 ) {
     val focusPane = focusRequest.pane
     val leaves = PaneLayout.leaves(tab.root)
-    var focused by remember(tab.id) { mutableStateOf(leaves.firstOrNull()?.id) }
-    if (leaves.none { it.id == focused }) focused = leaves.lastOrNull()?.id
+    // Kept per tab by the caller, so that the tab bar shows the terminal of every tab's active pane.
+    val focused = TabTitles.activeLeaf(tab, focusedPanes[tab.id])?.id
+    val focus: (String) -> Unit = { focusedPanes[tab.id] = it }
     // Plain maps: they are filled while composing and never drive recomposition.
     val terminals = remember(tab.id, host) { mutableMapOf<String, PaneTerminal>() }
     val requesters = remember(tab.id) { mutableMapOf<String, FocusRequester>() }
@@ -93,13 +97,13 @@ internal fun TabPanes(
     val ids = leaves.map { it.id }.toSet()
     var known by remember(tab.id) { mutableStateOf(ids) }
     LaunchedEffect(ids) {
-        (ids - known).firstOrNull()?.let { focused = it }
+        (ids - known).firstOrNull()?.let(focus)
         known = ids
     }
     // A pane chosen in the agents sidebar takes the focus, and the keyboard with it.
     LaunchedEffect(focusRequest.token) {
         focusPane?.takeIf { id -> leaves.any { it.id == id } }?.let {
-            focused = it
+            focus(it)
             if (focusRequest.active) requesters[it]?.let { r -> runCatching { r.requestFocus() } }
         }
     }
@@ -109,12 +113,12 @@ internal fun TabPanes(
     }
 
     PaneShortcuts(focusRequest, PaneKeyTarget(spaceId, tab, state, controls, focused)) { id ->
-        focused = id
+        focus(id)
         requesters[id]?.let { runCatching { it.requestFocus() } }
     }
 
-    val focus = PaneFocusState(focused, requesters) { focused = it }
-    val scope = PaneScope(TabRef(spaceId, tab, state), controls, host, terminals, focus)
+    val focusState = PaneFocusState(focused, requesters, focus)
+    val scope = PaneScope(TabRef(spaceId, tab, state), controls, host, terminals, focusState)
     Box(Modifier.fillMaxSize()) { scope.Node(tab.root, Modifier.fillMaxSize()) }
 }
 

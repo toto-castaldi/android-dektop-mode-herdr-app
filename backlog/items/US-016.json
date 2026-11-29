@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-016-nome-stato-agente-tab",
   "dependencies": [],
   "requirements": [
     "REQ-WS-001",
@@ -26,5 +27,8 @@
     "Il nome mostrato non viene scritto nel documento degli spazi sul core: la tab resta senza nome.",
     "Test unitari coprono la scelta del nome e dello stato mostrati.",
     "Il comportamento è verificato sul Pixel 11 Pro in Desktop Mode con agenti su un herdr-core reale."
-  ]
+  ],
+  "outcome": "TabTitles (core-client) sceglie il titolo di una tab senza nome dal terminale del suo pane attivo: per un agente dell'app nome e stato (come la sidebar), altrimenti nome o titolo del terminale, senza terminale o titolo la posizione; una tab con nome mostra il suo nome. Il pane attivo è ricordato per tab dalla finestra (TabView, rememberSaveable) e la barra legge gli snapshot degli eventi del core: nome e stato seguono focus, titolo e stato in tempo reale. Pallino di stato con i colori della sidebar e descrizione accessibile; larghezza massima 220dp con ellissi; nulla viene scritto nel documento (la tab resta senza nome). Test JVM TabTitlesTest (8); WorkspaceContentTest 14/14 sul Pixel 11 Pro (titolo che segue pane e titolo, stato, troncamento); suite :app strumentale 42 test, 0 falliti (17 E2E saltati senza argomenti). E2E AgentsE2ETest#unnamedTabShowsTheAgentOfItsActivePaneWithItsState verde su herdr-core reale di walle via Tailscale (impronta host key verificata), in Desktop Mode sul monitor LG (display 18), con screenshot: titolo OSC 2, agente e2e-tab Working poi Blocked col pallino rosso, secondo pane col suo titolo, ritorno al pane dell'agente, documento con tab senza nome. Chiave di test aggiunta temporaneamente in authorized_keys di walle con il consenso dell'utente e poi rimossa (file identico al backup); spazio e terminali del test chiusi. Limite: gli altri due test di AgentsE2ETest presuppongono un documento senza altri spazi e falliscono sul core principale con gli spazi dell'utente (non rieseguiti in una sessione HC_SESSION separata). Logcat dell'app: solo id macchina e nomi di stato. Nessuna nuova dipendenza.",
+  "changelog": "Added: le tab senza nome mostrano il nome e lo stato dell'agente del pane attivo, o il titolo del terminale",
+  "closed_at": "2026-11-29"
 }
