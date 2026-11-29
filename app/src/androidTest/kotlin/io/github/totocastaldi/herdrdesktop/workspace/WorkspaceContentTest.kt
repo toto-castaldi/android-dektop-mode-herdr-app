@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.totocastaldi.herdrdesktop.R
 import io.github.totocastaldi.herdrdesktop.agents.PeekRequest
+import io.github.totocastaldi.herdrdesktop.agents.WindowSelect
 import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentRecord
 import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentSnapshot
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Axis
@@ -118,14 +119,12 @@ class WorkspaceContentTest {
     private fun text(id: Int, vararg args: Any) = rule.activity.getString(id, *args)
 
     private fun show(s: WorkspaceState = state) = rule.setContent {
-        MaterialTheme { WorkspaceContent("walle", s, actions, onBack = {}) }
+        MaterialTheme { WorkspaceContent("walle", s, actions) }
     }
 
     @Test
-    fun unnamedSpaceShowsTheFolderOfItsFirstTerminalAndTabsTheirLabel() {
+    fun tabsShowTheirLabel() {
         show()
-        rule.onNodeWithText("herdr").assertIsDisplayed()
-        rule.onNodeWithText("Server").assertIsDisplayed()
         rule.onNodeWithText("1").assertIsDisplayed()
         rule.onNodeWithText("logs").assertIsDisplayed()
         rule.onNodeWithText(text(R.string.workspace_terminal, "t1", "/home/toto/herdr")).assertIsDisplayed()
@@ -137,19 +136,6 @@ class WorkspaceContentTest {
         rule.onNodeWithTag("tab-1").performClick()
         rule.onNodeWithText(text(R.string.workspace_new_tab)).performClick()
         assertEquals(listOf("createTab sp1 /var/log"), calls)
-    }
-
-    @Test
-    fun renameMoveAndCreateSpace() {
-        show()
-        rule.onNodeWithTag("space-0-menu").performClick()
-        rule.onNodeWithText(text(R.string.workspace_rename)).performClick()
-        rule.onNode(hasSetTextAction()).performTextReplacement("Progetto")
-        rule.onNodeWithText(text(R.string.save)).performClick()
-        rule.onNodeWithTag("space-1-menu").performClick()
-        rule.onNodeWithText(text(R.string.workspace_move_up)).performClick()
-        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
-        assertEquals(listOf("renameSpace sp1 Progetto", "moveSpace sp2 0", "createSpace"), calls)
     }
 
     @Test
@@ -174,7 +160,7 @@ class WorkspaceContentTest {
         rule.setContent {
             MaterialTheme {
                 val window = WindowOptions(keyboard = KeyboardLink(keys))
-                WorkspaceContent("walle", state, actions, onBack = {}, links = WorkspaceLinks(window = window))
+                WorkspaceContent("walle", state, actions, links = WorkspaceLinks(window = window))
             }
         }
         fun press(shortcut: Shortcut) {
@@ -222,7 +208,7 @@ class WorkspaceContentTest {
         rule.setContent {
             MaterialTheme {
                 val links = WorkspaceLinks(window = WindowOptions(keyboard = KeyboardLink(keys)), terminals = terminals)
-                WorkspaceContent("walle", withAgent, actions, onBack = {}, links = links)
+                WorkspaceContent("walle", withAgent, actions, links = links)
             }
         }
         fun press(shortcut: Shortcut) {
@@ -258,7 +244,7 @@ class WorkspaceContentTest {
         val terminals = AgentSnapshot(1, mapOf("t1" to AgentRecord("t1", title = long)))
         rule.setContent {
             MaterialTheme {
-                WorkspaceContent("walle", state, actions, onBack = {}, WorkspaceLinks(terminals = terminals))
+                WorkspaceContent("walle", state, actions, WorkspaceLinks(terminals = terminals))
             }
         }
         val bounds = rule.onNodeWithTag("tab-0").getUnclippedBoundsInRoot()
@@ -273,7 +259,7 @@ class WorkspaceContentTest {
         rule.setContent {
             MaterialTheme {
                 val window = WindowOptions(keyboard = KeyboardLink(keys))
-                WorkspaceContent("walle", state, actions, onBack = {}, links = WorkspaceLinks(window = window))
+                WorkspaceContent("walle", state, actions, links = WorkspaceLinks(window = window))
             }
         }
         rule.waitForIdle()
@@ -304,24 +290,16 @@ class WorkspaceContentTest {
     @Test
     fun newWindowOpensOnAnotherSpaceThanTheSelectedOne() {
         val opened = mutableListOf<String?>()
+        var select by mutableStateOf<WindowSelect?>(null)
         rule.setContent {
             MaterialTheme {
-                WorkspaceContent(
-                    "walle",
-                    state,
-                    actions,
-                    {},
-                    WorkspaceLinks(
-                        window = WindowOptions(onNewWindow = {
-                            opened +=
-                                it
-                        })
-                    )
-                )
+                val window = WindowOptions(onNewWindow = { opened += it })
+                WorkspaceContent("walle", state, actions, WorkspaceLinks(AgentLink(select = select), window))
             }
         }
         rule.onNodeWithText(text(R.string.workspace_new_window)).performClick()
-        rule.onNodeWithText("Server").performClick()
+        // The side panel selects the space.
+        select = WindowSelect("m1", "sp2", null)
         rule.onNodeWithText(text(R.string.workspace_new_window)).performClick()
         assertEquals(listOf("sp2", "sp1"), opened)
     }
@@ -330,8 +308,7 @@ class WorkspaceContentTest {
     fun windowOpensOnTheRequestedSpace() {
         rule.setContent {
             MaterialTheme {
-                WorkspaceContent("walle", state, actions, {
-                }, WorkspaceLinks(window = WindowOptions(initialSpace = "sp2")))
+                WorkspaceContent("walle", state, actions, WorkspaceLinks(window = WindowOptions(initialSpace = "sp2")))
             }
         }
         rule.onNodeWithText(text(R.string.workspace_terminal, "t3", "/srv")).assertIsDisplayed()
@@ -344,7 +321,7 @@ class WorkspaceContentTest {
         rule.setContent {
             MaterialTheme {
                 val links = WorkspaceLinks(AgentLink(peek = AgentPeek(peek) { peek = null }))
-                WorkspaceContent("walle", state, actions, {}, links)
+                WorkspaceContent("walle", state, actions, links)
             }
         }
         rule.onNodeWithTag("tab-1").performClick()
@@ -365,11 +342,11 @@ class WorkspaceContentTest {
         var peek by mutableStateOf<PeekRequest?>(PeekRequest("m1", "t9", "worker"))
         rule.setContent {
             MaterialTheme {
-                val links = WorkspaceLinks(AgentLink(peek = AgentPeek(peek) { peek = null }))
-                WorkspaceContent("walle", current, actions, {}, links)
+                val select = WindowSelect("m1", "sp2", null)
+                val links = WorkspaceLinks(AgentLink(peek = AgentPeek(peek) { peek = null }, select = select))
+                WorkspaceContent("walle", current, actions, links)
             }
         }
-        rule.onNodeWithText("Server").performClick()
         rule.onNodeWithTag("peek-keep").performClick()
         assertEquals(listOf("keepAsTab sp2 t9"), calls)
 
@@ -387,6 +364,6 @@ class WorkspaceContentTest {
     fun disconnectedMachineShowsNoSpaces() {
         show(WorkspaceState.Unavailable)
         rule.onNodeWithText(text(R.string.workspace_unavailable)).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.workspace_new_space)).assertDoesNotExist()
+        rule.onNodeWithTag("tab-0").assertDoesNotExist()
     }
 }

@@ -21,7 +21,9 @@ data class AgentRecord(
     val app: String? = null,
     val message: String = "",
     val turn: Long = 0,
-    val labels: Map<String, String> = emptyMap()
+    val labels: Map<String, String> = emptyMap(),
+    val statusMs: Long? = null,
+    val createdMs: Long? = null
 ) {
     /** A live program that reported its status, or a worker started by another terminal (`hc run`). */
     val isAgent: Boolean get() = live && (reported || parent != null)
@@ -34,18 +36,41 @@ data class AgentRecord(
 
     val state: AgentState get() = AgentState.of(status, turn, seen)
 
+    /**
+     * When the shown state began, in the core's epoch milliseconds: the core's `status_ms` (last change of the
+     * reported state) for a terminal that reports one, else its `created_ms`; null while not known yet (a
+     * `status` event changed the state and the core's time is still to be read).
+     */
+    val since: Long? get() = if (status != null) statusMs else createdMs
+
+    /** True while the reported state is shown without the core's time of its change. */
+    val timeMissing: Boolean get() = live && status != null && statusMs == null
+
     /** Terminal name, else the reporting program, else the title, else the address. */
     val displayName: String get() = name?.takeIf { it.isNotBlank() } ?: app ?: title.ifBlank { address }
 
-    /** Applies a `status` event: the root record (null when cleared) and whether it ever reported. */
+    /**
+     * Applies a `status` event: the root record (null when cleared) and whether it ever reported. The event has
+     * no `status_ms`: the time of the change is kept while the state stays the same (only the message changed),
+     * otherwise it is unknown until read from the core ([withStatusMs]).
+     */
     fun withStatus(data: JsonObject): AgentRecord {
         val root = data["status"] as? JsonObject
+        val state = root?.string("state")
         return copy(
-            status = root?.string("state"),
+            status = state,
+            statusMs = data["status_ms"].long() ?: statusMs.takeIf { state == status },
             app = root?.string("app")?.takeIf { it.isNotBlank() },
             message = root?.string("msg").orEmpty(),
             reported = data["reported"].bool() ?: reported
         )
+    }
+
+    /** The core's `status_ms` read again for this terminal, if it is about the same reported state. */
+    fun withStatusMs(record: JsonObject): AgentRecord {
+        val root = record["status"] as? JsonObject
+        val ms = record["status_ms"].long() ?: return this
+        return if (root?.string("state") == status) copy(statusMs = ms) else this
     }
 
     companion object {
@@ -67,7 +92,8 @@ data class AgentRecord(
                 parent = o.string("parent"),
                 live = o.string("state").let { it == null || it == "live" },
                 turn = o["turn"].long() ?: 0,
-                labels = labelsOf(o["labels"])
+                labels = labelsOf(o["labels"]),
+                createdMs = o["created_ms"].long()
             )
             return base.withStatus(o)
         }

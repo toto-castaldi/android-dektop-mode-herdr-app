@@ -11,14 +11,17 @@ object AgentEventsJson {
         parent: String? = null,
         name: String? = null,
         state: String = "live",
-        space: String? = SPACE
+        space: String? = SPACE,
+        statusMs: Long? = null,
+        createdMs: Long? = null
     ): String {
         val statusJson = status?.let { """{"app":"claude-code","msg":"msg of $address","state":"$it"}""" } ?: "null"
         val labels = labelsJson(seen, space)
         val nameJson = name?.let { "\"$it\"" } ?: "null"
         val parentJson = parent?.let { "\"$it\"" } ?: "null"
         return """{"address":"$address","name":$nameJson,"parent":$parentJson,"state":"$state",""" +
-            """"reported":${status != null},"status":$statusJson,"turn":$turn,"labels":$labels,"title":""}"""
+            """"reported":${status != null},"status":$statusJson,"turn":$turn,"labels":$labels,"title":"",""" +
+            """"status_ms":${statusMs ?: "null"},"created_ms":${createdMs ?: "null"}}"""
     }
 
     fun snapshot(seq: Long, vararg terminals: String, channel: Int = 1) =

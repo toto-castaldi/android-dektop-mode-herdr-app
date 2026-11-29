@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.emptyFlow
 class KeyboardLink(val shortcuts: Flow<Shortcut> = emptyFlow(), val onHelp: (() -> Unit)? = null)
 
 /**
- * The keyboard of one window (REQ-DM-002): whether the agents sidebar and the help panel are shown, and the
+ * The keyboard of one window (REQ-DM-002): whether the side panel and the help panel are shown, and the
  * shortcuts for the screens, which carry out those on spaces, tabs and panes.
  */
 class WindowKeyboard(sidebarState: MutableState<Boolean>, helpState: MutableState<Boolean>) {
@@ -35,7 +35,7 @@ class WindowKeyboard(sidebarState: MutableState<Boolean>, helpState: MutableStat
     private val bus = ShortcutBus()
     private var sidebarFocus by mutableIntStateOf(0)
 
-    /** Attached to the sidebar: showing it from the keyboard moves the keyboard to its agents. */
+    /** Attached to the panel's agents: showing the panel from the keyboard moves the keyboard to them. */
     val sidebarRequester = FocusRequester()
 
     val link = KeyboardLink(bus.shortcuts) { help = true }
@@ -55,12 +55,18 @@ class WindowKeyboard(sidebarState: MutableState<Boolean>, helpState: MutableStat
             Shortcut.HELP -> help = true
 
             Shortcut.TOGGLE_SIDEBAR -> {
-                sidebar = !sidebar
-                if (sidebar) sidebarFocus++ else bus.send(Shortcut.REFOCUS)
+                showSidebar(!sidebar)
+                if (sidebar) sidebarFocus++
             }
 
             else -> bus.send(shortcut)
         }
+    }
+
+    /** Opens or closes the side panel (its icons); closing it gives the keyboard back to the focused pane. */
+    fun showSidebar(show: Boolean) {
+        sidebar = show
+        if (!show) bus.send(Shortcut.REFOCUS)
     }
 
     /** The help panel, when shown, and the keyboard moving to the sidebar. */
@@ -76,9 +82,10 @@ class WindowKeyboard(sidebarState: MutableState<Boolean>, helpState: MutableStat
     }
 }
 
+/** The window's keyboard; the side panel starts [sidebarOpen] (the saved preference) unless the window had a state. */
 @Composable
-fun rememberWindowKeyboard(): WindowKeyboard {
-    val sidebar = rememberSaveable { mutableStateOf(true) }
+fun rememberWindowKeyboard(sidebarOpen: Boolean = true): WindowKeyboard {
+    val sidebar = rememberSaveable { mutableStateOf(sidebarOpen) }
     val help = rememberSaveable { mutableStateOf(false) }
     return remember { WindowKeyboard(sidebar, help) }
 }

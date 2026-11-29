@@ -63,13 +63,7 @@ private const val REFRESH_MILLIS = 5_000L
 
 /** Spaces and tabs of a connected machine (REQ-WS-001); every change goes to the core first. */
 @Composable
-fun WorkspaceScreen(
-    container: AppContainer,
-    machineId: String,
-    requests: AgentRequests,
-    window: WindowOptions,
-    onBack: () -> Unit
-) {
+fun WorkspaceScreen(container: AppContainer, machineId: String, requests: AgentRequests, window: WindowOptions) {
     val manager = container.workspaces
     val state by manager.state(machineId).collectAsState()
     val machine = container.machines.machines.collectAsState().value.firstOrNull { it.id == machineId }
@@ -79,7 +73,7 @@ fun WorkspaceScreen(
             manager.refresh(machineId)
         }
     }
-    val actions = remember(manager, machineId) { ManagerActions(manager, machineId) }
+    val actions = remember(manager, machineId) { workspaceActions(manager, machineId) }
     val rpc = container.connections.sessions.collectAsState().value[machineId]
     val host = remember(rpc) { rpc?.let { PaneHost(it, container.scope, container.frameObserver) } }
     val shown = rememberShownAgents(container.agents, machineId)
@@ -92,7 +86,7 @@ fun WorkspaceScreen(
         requests.onSelected,
         requests.onSelectDone
     )
-    WorkspaceContent(machine?.name.orEmpty(), state, actions, onBack, WorkspaceLinks(agents, window, host, terminals))
+    WorkspaceContent(machine?.name.orEmpty(), state, actions, WorkspaceLinks(agents, window, host, terminals))
 }
 
 /** What the user can do on the panes of a tab; each action is sent to the core. */
@@ -176,60 +170,6 @@ interface WorkspaceActions : PaneActions {
     fun keepAsTab(spaceId: String, address: String)
 }
 
-private class ManagerActions(private val m: WorkspaceManager, private val id: String) :
-    WorkspaceActions,
-    PaneActions by ManagerPaneActions(m, id) {
-    override fun createSpace() {
-        m.perform(id) { createSpace() }
-    }
-
-    override fun renameSpace(spaceId: String, name: String) {
-        m.perform(id) { renameSpace(spaceId, name) }
-    }
-
-    override fun moveSpace(spaceId: String, toIndex: Int) {
-        m.perform(id) { moveSpace(spaceId, toIndex) }
-    }
-
-    override fun closeSpace(spaceId: String) {
-        m.perform(id) { closeSpace(spaceId) }
-    }
-
-    override fun createTab(spaceId: String, folder: String?) {
-        m.perform(id) { createTab(spaceId, folder) }
-    }
-
-    override fun renameTab(spaceId: String, tabId: String, name: String) {
-        m.perform(id) { renameTab(spaceId, tabId, name) }
-    }
-
-    override fun moveTab(spaceId: String, tabId: String, toIndex: Int) {
-        m.perform(id) { moveTab(spaceId, tabId, toIndex) }
-    }
-
-    override fun closeTab(spaceId: String, tabId: String) {
-        m.perform(id) { closeTab(spaceId, tabId) }
-    }
-
-    override fun keepAsTab(spaceId: String, address: String) {
-        m.perform(id) { keepAsTab(spaceId, address) }
-    }
-}
-
-private class ManagerPaneActions(private val m: WorkspaceManager, private val id: String) : PaneActions {
-    override fun splitPane(spaceId: String, tabId: String, paneId: String, axis: Axis, folder: String?) {
-        m.perform(id) { splitPane(spaceId, tabId, paneId, axis, folder) }
-    }
-
-    override fun closePane(spaceId: String, tabId: String, paneId: String) {
-        m.perform(id) { closePane(spaceId, tabId, paneId) }
-    }
-
-    override fun resizeSplit(spaceId: String, tabId: String, splitId: String, weights: List<Double>) {
-        m.perform(id) { resizeSplit(spaceId, tabId, splitId, weights) }
-    }
-}
-
 /** The space a window opens on, how it opens another window (none when null) and its keyboard shortcuts. */
 class WindowOptions(
     val initialSpace: String? = null,
@@ -250,15 +190,15 @@ class WorkspaceLinks(
 )
 
 /**
- * Spaces and tabs of one window. The selection belongs to the window and survives resizing, display and
- * density changes; [WindowOptions.onNewWindow] opens another window on another space ([WindowTarget.otherSpace]).
+ * The selected space of one machine with its tabs; the spaces are listed in the side panel, which selects them
+ * through [AgentLink.select]. The selection belongs to the window and survives resizing, display and density
+ * changes; [WindowOptions.onNewWindow] opens another window on another space ([WindowTarget.otherSpace]).
  */
 @Composable
 fun WorkspaceContent(
     machineName: String,
     state: WorkspaceState,
     actions: WorkspaceActions,
-    onBack: () -> Unit,
     links: WorkspaceLinks = WorkspaceLinks()
 ) {
     var selectedSpace by rememberSaveable { mutableStateOf(links.window.initialSpace) }
@@ -266,8 +206,11 @@ fun WorkspaceContent(
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text(stringResource(R.string.workspace_back)) }
-                Text(machineName, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                Text(
+                    machineName,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f).padding(start = 8.dp)
+                )
                 links.window.keyboard.onHelp?.let { onHelp ->
                     TextButton(onClick = onHelp, Modifier.testTag("shortcut-help-button")) {
                         Text(stringResource(R.string.shortcut_help_button))
@@ -366,15 +309,11 @@ private fun ReadyContent(
                 modifier = Modifier.padding(8.dp)
             )
         }
-        Row(Modifier.fillMaxSize()) {
-            SpaceList(spaces, space?.id, spaceLabel, controls, onSelectSpace)
-            VerticalDivider()
-            Box(Modifier.fillMaxSize()) {
-                SpaceContent(current, controls, links, peek == null) {
-                    selectedTabs[it.first] = it.second
-                }
-                PeekOver(current, actions, links)
+        Box(Modifier.fillMaxSize()) {
+            SpaceContent(current, controls, links, peek == null) {
+                selectedTabs[it.first] = it.second
             }
+            PeekOver(current, actions, links)
         }
     }
 

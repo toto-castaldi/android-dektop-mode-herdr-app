@@ -30,6 +30,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceCodec
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceEdits
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.splitPane
+import io.github.totocastaldi.herdrdesktop.panel.spaceTag
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -124,7 +125,7 @@ class SeparateWorkspaceE2ETest {
         step()
 
         // Renamed, a new tab and a split pane: nothing of it reaches the desktop app.
-        rename("space-${index(target, space.id)}-menu", "e2e-separato-$suffix")
+        rename("${spaceTag(target.id, index(target, space.id))}-menu", "e2e-separato-$suffix")
         container.workspaces.perform(target.id) { createTab(space.id, null) }
         val second = awaitUntil { ownSpace(target, space.id).tabs.getOrNull(1) }
         val pane = PaneLayout.leaves(second.root).single()

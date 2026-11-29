@@ -27,6 +27,9 @@ private class EventsCore(private val snapshot: String) : CoreRpc {
     val calls = mutableListOf<String>()
     val labelWrites = mutableListOf<Pair<String, String>>()
 
+    /** What `terminal.get` answers, by address: the record the core holds now. */
+    val records = mutableMapOf<String, String>()
+
     // Above the seqs the tests emit by hand.
     var seq = 1000L
 
@@ -41,6 +44,11 @@ private class EventsCore(private val snapshot: String) : CoreRpc {
                 labelWrites += terminal to seen
                 emit(AgentEventsJson.labels(++seq, terminal, seen.toLong()))
                 JsonObject(emptyMap())
+            }
+
+            "terminal.get" -> {
+                val terminal = params!!.getValue("terminal").jsonPrimitive.content
+                Json.parseToJsonElement(records[terminal] ?: error("no terminal $terminal"))
             }
 
             else -> error("unexpected $method")
@@ -101,7 +109,44 @@ class AgentsManagerTest {
         runCurrent()
 
         assertEquals(AgentState.DONE, manager.stateOf("t1"))
-        assertEquals(listOf("events.subscribe"), core.calls)
+        // Only the state's change time is read again (terminal.get), never the whole snapshot.
+        assertEquals(listOf("events.subscribe", "terminal.get", "terminal.get"), core.calls)
+    }
+
+    @Test
+    fun `the time of the shown state is the core's, read again after a change of state`() = runTest {
+        val timed = EventsCore(
+            snapshot(
+                100,
+                terminal("t1", status = "working", turn = 1, seen = 1, statusMs = 5_000, createdMs = 1_000),
+                terminal("t2", parent = "t1", createdMs = 2_000)
+            )
+        )
+        val manager = AgentsManager(sessions, backgroundScope)
+        sessions.value = mapOf("m1" to timed)
+        runCurrent()
+        fun since(address: String) = manager.agents.value.getValue("m1").first { it.address == address }.since
+        // A reported state: since its change; no reported state: since the terminal started.
+        assertEquals(5_000L, since("t1"))
+        assertEquals(2_000L, since("t2"))
+
+        timed.records["t1"] = terminal("t1", status = "blocked", turn = 1, seen = 1, statusMs = 9_000)
+        timed.emit(status(101, "t1", "blocked"))
+        runCurrent()
+        assertEquals(9_000L, since("t1"))
+
+        // The same state again (a new message) keeps the time: nothing is read.
+        timed.emit(status(102, "t1", "blocked"))
+        runCurrent()
+        assertEquals(9_000L, since("t1"))
+        assertEquals(listOf("events.subscribe", "terminal.get"), timed.calls)
+
+        // The core cannot answer: the time stays unknown rather than guessed, and the agents keep updating.
+        timed.records.remove("t1")
+        timed.emit(status(103, "t1", "working"))
+        runCurrent()
+        assertEquals(null, since("t1"))
+        assertEquals(AgentState.WORKING, manager.stateOf("t1"))
     }
 
     @Test

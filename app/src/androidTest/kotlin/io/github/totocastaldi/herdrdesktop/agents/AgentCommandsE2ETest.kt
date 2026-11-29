@@ -28,6 +28,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Workspace
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceClient
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceCodec
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
+import io.github.totocastaldi.herdrdesktop.panel.newSpaceTag
 import io.github.totocastaldi.herdrdesktop.workspace.E2eSpaces
 import java.io.File
 import java.util.Collections
@@ -109,7 +110,7 @@ class AgentCommandsE2ETest {
             secondScope,
             AgentCommandLog { _, action, outcome -> secondLog += "$action $outcome" }
         )
-        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        rule.onNodeWithTag(newSpaceTag(checkNotNull(machine).id)).performClick()
         awaitWorkspace(target) { it.spaces.size == 1 }
         val home = workspaceOf(target).spaces.single()
         val shell = home.tabs.single().terminals.single()

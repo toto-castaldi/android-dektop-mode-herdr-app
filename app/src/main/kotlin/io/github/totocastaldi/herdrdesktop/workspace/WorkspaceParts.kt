@@ -69,37 +69,6 @@ internal class EntryModel(
 )
 
 @Composable
-internal fun SpaceList(
-    spaces: List<Space>,
-    selected: String?,
-    label: (Int, Space) -> String,
-    controls: Controls,
-    onSelect: (String) -> Unit
-) {
-    Column(Modifier.width(240.dp).fillMaxHeight().padding(8.dp), Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.workspace_spaces), style = MaterialTheme.typography.titleMedium)
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            itemsIndexed(spaces, key = { _, s -> s.id }) { index, space ->
-                val name = label(index, space)
-                val actions = controls.actions
-                Entry(
-                    EntryModel(name, space.id == selected, "space-$index", bounded = true),
-                    onClick = { onSelect(space.id) },
-                    menu = listOf(
-                        stringResource(R.string.workspace_rename) to { controls.prompt(Prompt.RenameSpace(space)) },
-                        stringResource(R.string.workspace_move_up) to { actions.moveSpace(space.id, index - 1) },
-                        stringResource(R.string.workspace_move_down) to { actions.moveSpace(space.id, index + 1) },
-                        stringResource(R.string.workspace_close) to { controls.prompt(Prompt.CloseSpace(space, name)) }
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-        Button(onClick = controls.actions::createSpace) { Text(stringResource(R.string.workspace_new_space)) }
-    }
-}
-
-@Composable
 @Suppress("LongParameterList")
 internal fun TabBar(
     space: Space,
@@ -151,7 +120,7 @@ private fun StateDot(state: AgentState, tag: String) {
 
 /** A selectable entry with its menu, opened by the ⋮ button. */
 @Composable
-private fun Entry(
+internal fun Entry(
     model: EntryModel,
     onClick: () -> Unit,
     menu: List<Pair<String, () -> Unit>>,

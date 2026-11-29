@@ -30,6 +30,8 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceClient
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceCodec
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceNames
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
+import io.github.totocastaldi.herdrdesktop.panel.newSpaceTag
+import io.github.totocastaldi.herdrdesktop.panel.spaceTag
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonNull
@@ -97,12 +99,12 @@ class WorkspaceE2ETest {
         assertTrue("the e2e core must start with no spaces", workspace(target).spaces.isEmpty())
 
         // Create: one space with one tab and a shell; unnamed, it shows the folder of its terminal.
-        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        rule.onNodeWithTag(newSpaceTag(checkNotNull(machine).id)).performClick()
         awaitWorkspace(target) { it.spaces.size == 1 }
         val first = workspace(target).spaces.single()
         val firstTerminal = first.tabs.single().terminals.single()
         val home = terminals(target).getValue(firstTerminal)
-        rule.onNodeWithTag("space-0").assertTextContains(WorkspaceNames.folderName(home))
+        rule.onNodeWithTag(spaceTag(checkNotNull(machine).id, 0)).assertTextContains(WorkspaceNames.folderName(home))
         step()
 
         // A new tab starts in the folder of the active terminal.
@@ -117,7 +119,7 @@ class WorkspaceE2ETest {
         step()
 
         // Rename space and tab; move the second tab first.
-        rename("space-0-menu", "Progetto")
+        rename("${spaceTag(checkNotNull(machine).id, 0)}-menu", "Progetto")
         awaitWorkspace(target) { it.spaces.single().name == "Progetto" }
         rename("tab-1-menu", "logs")
         awaitWorkspace(target) { it.spaces.single().tabs[1].name == "logs" }
@@ -126,14 +128,14 @@ class WorkspaceE2ETest {
         step()
 
         // A second space, moved above the first.
-        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        rule.onNodeWithTag(newSpaceTag(checkNotNull(machine).id)).performClick()
         awaitWorkspace(target) { it.spaces.size == 2 }
-        menu("space-1-menu", R.string.workspace_move_up)
+        menu("${spaceTag(checkNotNull(machine).id, 1)}-menu", R.string.workspace_move_up)
         awaitWorkspace(target) { it.spaces[1].name == "Progetto" }
         step()
 
         // Closing a tab ends its terminal on the core.
-        rule.onNodeWithTag("space-1").performClick()
+        rule.onNodeWithTag(spaceTag(checkNotNull(machine).id, 1)).performClick()
         menu("tab-0-menu", R.string.workspace_close)
         rule.onAllNodesWithText(text(R.string.workspace_close)).onLast().performClick()
         awaitWorkspace(target) { it.spaces[1].tabs.size == 1 }
@@ -151,7 +153,7 @@ class WorkspaceE2ETest {
         step()
 
         // Closing a space ends the terminals of its tabs.
-        menu("space-1-menu", R.string.workspace_close)
+        menu("${spaceTag(checkNotNull(machine).id, 1)}-menu", R.string.workspace_close)
         rule.onAllNodesWithText(text(R.string.workspace_close)).onLast().performClick()
         awaitWorkspace(target) { it.spaces.size == 1 }
         rule.waitUntil(TIMEOUT_MILLIS) { firstTerminal !in terminals(target) }
@@ -170,9 +172,9 @@ class WorkspaceE2ETest {
         when (phase) {
             "setup" -> {
                 val target = connect()
-                rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+                rule.onNodeWithTag(newSpaceTag(checkNotNull(machine).id)).performClick()
                 awaitWorkspace(target) { it.spaces.size == 1 }
-                rename("space-0-menu", RESTART_SPACE)
+                rename("${spaceTag(checkNotNull(machine).id, 0)}-menu", RESTART_SPACE)
                 rule.onNodeWithText(text(R.string.workspace_new_tab)).performClick()
                 awaitWorkspace(target) { it.spaces.single().let { s -> s.name == RESTART_SPACE && s.tabs.size == 2 } }
                 restartFile.writeText(workspace(target).spaces.single().tabs.flatMap { it.terminals }.joinToString(","))
