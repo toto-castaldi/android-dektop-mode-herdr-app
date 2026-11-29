@@ -16,18 +16,22 @@ Each worker is an hc terminal named `<repo>-<id>`: `<id>` is the item ID in lowe
 
 Report instruction for the task: `hc send <orchestrator address> "<ID> started|ready|done|blocked: <detail>"`, where the orchestrator address is `$HC_TERMINAL_ID`.
 
-Start the worker with:
+Start the worker with one shell command:
 
 ```bash
-hc run --bg --json --no-parent --name <name> --label herdr.space=<space> \
+eval "set -- $(hc get "$HC_TERMINAL_ID" --json | python3 -c '
+import json, shlex, sys
+labels = json.load(sys.stdin).get("labels") or {}
+print(" ".join("--label " + shlex.quote(k + "=" + v) for k, v in labels.items() if k.endswith(".space") and v))')"
+hc run --bg --json --no-parent --name <name> "$@" \
   --cwd <Workspace root>/<ID> "$SHELL" -ic '"$@"' _ <worker command> "<task>"
 ```
 
-- `<space>` is the `herdr.space` label of your own terminal (`hc get "$HC_TERMINAL_ID" --json`, `labels`). It gives the worker its own tab in the same Herdr space. If your terminal has no such label, omit `--label`: the worker runs without a tab and the user can follow it with `hc attach <name>`.
+- The `eval` statement sets `"$@"` to one `--label <key>=<value>` for each label of your own terminal whose key ends in `.space` (for example `herdr.space`, `<other-client>.space`). A Herdr client adopts every terminal carrying its own space label and gives it a tab in that space, so the worker gets its own tab in the space you run in, in every client that shows it. Do not copy `*.tab` labels (the worker would join your tab instead of getting its own) or any other label. If your terminal has no `*.space` label, `"$@"` is empty: the worker runs without a tab and the user can follow it with `hc attach <name>`. The form works in any POSIX shell, also in bash 3.2 and zsh, which have no `mapfile`.
 - `"$SHELL" -ic '"$@"' _` runs the worker command in the user's interactive shell, so it gets the same `PATH` and credentials as a terminal opened by hand. Without it, agents installed through version managers may fail to start or find no credentials.
 - `--no-parent` makes the worker a top-level terminal: it keeps running when the orchestrator session ends, and Herdr shows its finished turns as `done` to the user. A child terminal of the orchestrator would go straight to `idle`, because hc treats a child's finished turn as news for its parent. Without a parent, hc types no notes about the worker into your terminal and `hc wait --children` does not see it: you follow workers through their reports and the checks of **Follow**.
 
-Check the start: `hc wait <name> --timeout 60`, then `hc read <name> --lines 40`. If the agent shows a dialog (folder trust, login, …) or exited, tell the user and let them answer it in the worker's tab; send keys (`hc keys <name> …`) only with the user's agreement, except for the Claude Code folder trust dialog below.
+Check the start: `hc wait <name> --timeout 60`, then `hc read <name> --lines 40`. If you copied a `*.space` label, `hc get <name> --json` should show within a few seconds that a client adopted the worker: a `<prefix>.tab` label for a copied `<prefix>.space`, or a `where` label. If neither appears, the worker keeps running without a tab: tell the user to follow it with `hc attach <name>`, and do not start it again. If the agent shows a dialog (folder trust, login, …) or exited, tell the user and let them answer it in the worker's tab; send keys (`hc keys <name> …`) only with the user's agreement, except for the Claude Code folder trust dialog below.
 
 - A Claude Code worker always stops on the folder trust dialog in a new clone ("Is this a project you created or one you trust?", `--dangerously-skip-permissions` does not skip it, and "No, exit" is preselected). The clone was just made by you from `origin`, so confirm it without asking: when the screen shows the dialog, select "Yes, I trust this folder" with `hc keys <name> down enter`, then read the screen again to check that the agent started on the task. If the screen shows anything else (another dialog, a different folder), do not send keys: tell the user. If the user asked to confirm the dialog themselves, leave it to them in each tab.
 
