@@ -1,0 +1,21 @@
+{
+  "id": "TEC-009",
+  "title": "Adottare la versione 4.5.1 del template",
+  "version": "v0.2.0",
+  "epic": "EPIC-001",
+  "type": "Task",
+  "priority": "P0",
+  "status": "Todo",
+  "dependencies": [],
+  "design_references": [
+    "PROCESS §3",
+    "process/release"
+  ],
+  "description": "Adottare il template agile-project-template 4.5.1 (da 4.5.0): in modalità Herdr la skill orchestrate dà ai worker una propria tab in ogni client Herdr che adotta i terminali tramite una label <prefix>.space, non solo nell'app desktop; il worker riceve tutte le label *.space del terminale dell'orchestratore (mai *.tab) e il controllo di avvio suggerisce hc attach se nessun client lo ha adottato. Nessun passo di migrazione. Release notes: https://github.com/toto-castaldi/agile-project-template/releases/tag/v4.5.1",
+  "acceptance_criteria": [
+    "docs/PROCESS.md, .agents/skills/orchestrate/SKILL.md e .agents/skills/orchestrate/herdr.md sono copiati senza modifiche dalla release v4.5.1 del template",
+    "Il Process version in docs/PROCESS.md è 4.5.1 e backlog template-check non segnala aggiornamenti",
+    "Le copie delle skill per Claude Code (.claude/skills/), se presenti, sono allineate a .agents/skills/",
+    "backlog check passa"
+  ]
+}
