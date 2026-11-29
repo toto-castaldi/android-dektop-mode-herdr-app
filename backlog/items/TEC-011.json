@@ -6,7 +6,7 @@
   "module": "MOD-001",
   "type": "Task",
   "priority": "P2",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "task/TEC-011-icona-dogfood-animale-herdr",
   "dependencies": [],
   "design_references": [
@@ -19,5 +19,8 @@
     "Le build debug e release non cambiano icona",
     "docs/design/configuration.md descrive la nuova icona della build dogfood",
     "L'icona è verificata sul Pixel 11 Pro nel launcher e nella barra delle app di Desktop Mode, installando la build dogfood solo su decisione dell'utente"
-  ]
+  ],
+  "outcome": "Icona adattiva della build dogfood rifatta in vettoriale (app/src/dogfood/res): ariete di Herdr a forme piatte con la palette di Lumio e Docora (vello viola #9C68D4, testa #282828, corno a spirale corallo #FF7061, occhio ambra #FFA726) su sfondo lavanda #F5F3FF, senza il prompt '>_', ridotto all'88% nella zona sicura; nuova ic_launcher_dogfood_monochrome (vello a metà opacità, testa con corno e occhio ritagliati even-odd) per le icone a tema. Forme di maschera cerchio, quadrato arrotondato e squircle e versione monocromatica controllate con render locali prima della build. Debug e release invariate (nessuna modifica in app/src/main). Verificata sul Pixel 11 Pro in Desktop Mode dopo adb install -r della build dogfood (decisione dell'utente): nuova icona nella barra delle app, nell'intestazione della finestra e nel cassetto app del launcher (ricerca 'Herdr'). Aggiornati docs/design/configuration.md e README. Nessun codice né log nuovo, quindi niente segreti nel logcat. Gate: ktlintCheck detekt compileDebugKotlin testDebugUnitTest assembleDebug verdi, assembleDogfood riuscito.",
+  "changelog": "Changed: la build dogfood ha una nuova icona con l'ariete di Herdr nei colori di Lumio e Docora, anche per le icone a tema",
+  "closed_at": "2026-11-29"
 }
