@@ -38,7 +38,7 @@ import org.junit.runners.MethodSorters
  * `adb shell pm clear-permission-flags io.github.totocastaldi.herdrdesktop android.permission.ACCESS_LOCAL_NETWORK
  * user-set user-fixed`, then
  * `adb shell am instrument -w -e class io.github.totocastaldi.herdrdesktop.LocalNetworkPermissionTest
- * io.github.totocastaldi.herdrdesktop.test/androidx.test.runner.AndroidJUnitRunner`.
+ * io.github.totocastaldi.herdrdesktop.test/io.github.totocastaldi.herdrdesktop.HerdrTestRunner`.
  * The LAN host defaults to an unused private address; `-e lanHost <host>` uses a real one.
  */
 @RunWith(AndroidJUnit4::class)
