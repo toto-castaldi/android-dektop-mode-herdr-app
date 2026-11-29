@@ -204,4 +204,6 @@
     <string name="shortcut_previous_pane">Previous pane</string>
     <string name="shortcut_toggle_sidebar">Show or hide the agents sidebar</string>
     <string name="shortcut_help">This panel</string>
+    <string name="desktop_mode_title">Use Desktop Mode</string>
+    <string name="desktop_mode_message">Herdr Desktop works only in Android Desktop Mode, with an external monitor, keyboard and mouse. Connect the monitor and use the app there: your spaces, tabs and terminals are kept and come back as they were.</string>
 </resources>

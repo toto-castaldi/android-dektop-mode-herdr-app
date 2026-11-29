@@ -2,7 +2,10 @@ package io.github.totocastaldi.herdrdesktop
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
+import android.hardware.display.DisplayManager
 import android.os.Bundle
+import android.os.Handler
 import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -54,8 +57,36 @@ class MainActivity : ComponentActivity() {
     /** This window for the agents' commands (REQ-AGT-003). */
     private lateinit var agentWindow: AgentWindow
 
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        keyboard?.handle(event) == true || super.dispatchKeyEvent(event)
+    /** Whether this window is in Desktop Mode now (REQ-DM-004), updated when the window changes display. */
+    private var desktop by mutableStateOf(true)
+
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = updateDesktop()
+
+        override fun onDisplayRemoved(displayId: Int) = updateDesktop()
+
+        override fun onDisplayChanged(displayId: Int) = updateDesktop()
+    }
+
+    // Outside Desktop Mode only Back reaches the window: the message has no way to go on (REQ-DM-004).
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = when {
+        !desktop -> event.keyCode != KeyEvent.KEYCODE_BACK || super.dispatchKeyEvent(event)
+        else -> keyboard?.handle(event) == true || super.dispatchKeyEvent(event)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        updateDesktop()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        updateDesktop()
+    }
+
+    private fun updateDesktop() {
+        desktop = DesktopMode.isDesktop((window?.decorView?.display ?: display)?.displayId)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,10 +97,14 @@ class MainActivity : ComponentActivity() {
             intent.getStringExtra(WindowTarget.EXTRA_MACHINE),
             intent.getStringExtra(WindowTarget.EXTRA_SPACE)
         )
+        updateDesktop()
+        getSystemService(DisplayManager::class.java).registerDisplayListener(displayListener, Handler(mainLooper))
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 // Test tags as resource ids, so that UiAutomator finds them in the instrumented tests.
-                Box(Modifier.semantics { testTagsAsResourceId = true }) { Content(container, target) }
+                Box(Modifier.semantics { testTagsAsResourceId = true }) {
+                    DesktopModeGate(desktop) { Content(container, target) }
+                }
             }
         }
     }
@@ -80,6 +115,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        getSystemService(DisplayManager::class.java).unregisterDisplayListener(displayListener)
         (application as HerdrApp).container.agentWindows.unregister(agentWindow)
         super.onDestroy()
     }
