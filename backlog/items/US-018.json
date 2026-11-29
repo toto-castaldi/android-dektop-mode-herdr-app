@@ -1,0 +1,33 @@
+{
+  "id": "US-018",
+  "title": "Barra di stato con macchina corrente, branch git e numero di agenti",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "US-017"
+  ],
+  "requirements": [
+    "REQ-WS-005",
+    "REQ-WS-004",
+    "REQ-AGT-001"
+  ],
+  "design_references": [
+    "design/integrations",
+    "design/context",
+    "design/security"
+  ],
+  "description": "Come utente in Desktop Mode voglio in fondo alla parte principale della finestra una barra di stato come nell'app desktop Herdr, che mi dica su quale macchina sto lavorando, su quale branch git è il pane in primo piano e quanti agenti ci sono in tutto. Riferimento: screenshot dell'app desktop Herdr; il suggerimento 'Ctrl+Shift+P commands' resta fuori (nessuna palette dei comandi). Il core non espone il branch: l'app lo legge con machine.exec del core eseguendo il comando di sola lettura git rev-parse --abbrev-ref HEAD nella cartella corrente del pane, senza terminale.",
+  "acceptance_criteria": [
+    "In fondo alla parte principale della finestra, sotto il terminale e a destra del pannello laterale, la barra di stato mostra la macchina dello spazio aperto, il branch git del pane in primo piano e il numero totale degli agenti; senza uno spazio aperto la barra non compare.",
+    "Il branch è letto sulla macchina del pane con machine.exec di herdr-core (git rev-parse --abbrev-ref HEAD nella cartella corrente del pane, senza terminale) e si aggiorna quando cambiano il pane in primo piano o la sua cartella; fuori da un repository git, senza git o in caso di errore il branch non compare e non viene mostrato alcun errore.",
+    "Il numero di agenti è lo stesso totale della sezione Agents (agenti di tutte le macchine collegate) e si aggiorna in tempo reale.",
+    "La barra è solo informativa: nessun comando, nessuna scrittura sul core; il comando git non lascia terminali né processi sul core e il logcat non contiene l'output del comando.",
+    "Tutti i nuovi testi sono risorse in inglese (REQ-NFR-005).",
+    "Test unitari per la logica della barra (scelta del pane, analisi dell'output di git, casi senza repository, conteggio degli agenti) e test strumentale della barra.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con almeno due macchine collegate a herdr-core reali, con pane dentro e fuori da un repository git."
+  ]
+}
