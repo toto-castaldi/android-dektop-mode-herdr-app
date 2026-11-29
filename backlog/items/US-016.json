@@ -1,0 +1,30 @@
+{
+  "id": "US-016",
+  "title": "Nome e stato dell'agente nelle tab senza nome",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-WS-001",
+    "REQ-AGT-001"
+  ],
+  "design_references": [
+    "design/data-model",
+    "design/modules"
+  ],
+  "description": "Come utente voglio che una tab senza nome mostri il nome dell'agente o del terminale che la occupa e lo stato dell'agente, come nell'app desktop Herdr, per riconoscere le tab senza aprirle. Oggi le tab senza nome mostrano solo la posizione (1, 2…).",
+  "acceptance_criteria": [
+    "Una tab senza nome mostra il nome del terminale del suo pane attivo: il nome dell'agente se è un agente, altrimenti il titolo del terminale.",
+    "Se il pane attivo è un agente, la tab mostra l'indicatore del suo stato (Working, Blocked, Done, Idle), aggiornato in tempo reale come nella sidebar.",
+    "Il nome e l'indicatore seguono il cambio di pane attivo nella tab e il cambio di titolo del terminale.",
+    "Una tab senza terminali mostra la sua posizione; una tab con un nome dato dall'utente mostra quel nome.",
+    "Nomi lunghi sono troncati senza allargare la barra delle tab oltre lo spazio disponibile.",
+    "Il nome mostrato non viene scritto nel documento degli spazi sul core: la tab resta senza nome.",
+    "Test unitari coprono la scelta del nome e dello stato mostrati.",
+    "Il comportamento è verificato sul Pixel 11 Pro in Desktop Mode con agenti su un herdr-core reale."
+  ]
+}
