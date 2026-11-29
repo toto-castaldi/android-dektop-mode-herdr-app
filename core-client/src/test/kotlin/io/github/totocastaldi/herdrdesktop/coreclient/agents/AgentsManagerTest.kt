@@ -65,6 +65,7 @@ private class EventsCore(private val snapshot: String) : CoreRpc {
 @OptIn(ExperimentalCoroutinesApi::class)
 class AgentsManagerTest {
     private val sessions = MutableStateFlow<Map<String, CoreRpc>>(emptyMap())
+    private val spaces = MutableStateFlow(mapOf("m1" to setOf(AgentEventsJson.SPACE)))
     private val core = EventsCore(
         snapshot(100, terminal("t1", status = "working", turn = 1, seen = 1), terminal("t2", parent = "t1"))
     )
@@ -75,7 +76,7 @@ class AgentsManagerTest {
     @Test
     fun `placements follow the app's space labels of the live terminals, also of terminals that are not agents`() =
         runTest {
-            val manager = AgentsManager(sessions, backgroundScope)
+            val manager = AgentsManager(sessions, spaces, backgroundScope)
             sessions.value = mapOf("m1" to core)
             runCurrent()
             val placed = Placement(AgentEventsJson.SPACE, null)
@@ -96,7 +97,7 @@ class AgentsManagerTest {
 
     @Test
     fun `agents come from the subscription and update without reloading`() = runTest {
-        val manager = AgentsManager(sessions, backgroundScope)
+        val manager = AgentsManager(sessions, spaces, backgroundScope)
         sessions.value = mapOf("m1" to core)
         runCurrent()
         assertEquals(listOf("t1", "t2"), manager.agents.value.getValue("m1").map { it.address })
@@ -122,7 +123,7 @@ class AgentsManagerTest {
                 terminal("t2", parent = "t1", createdMs = 2_000)
             )
         )
-        val manager = AgentsManager(sessions, backgroundScope)
+        val manager = AgentsManager(sessions, spaces, backgroundScope)
         sessions.value = mapOf("m1" to timed)
         runCurrent()
         fun since(address: String) = manager.agents.value.getValue("m1").first { it.address == address }.since
@@ -158,7 +159,7 @@ class AgentsManagerTest {
 
     @Test
     fun `looking at a Done agent writes herdr seen on the core and it becomes Idle`() = runTest {
-        val manager = AgentsManager(sessions, backgroundScope)
+        val manager = AgentsManager(sessions, spaces, backgroundScope)
         sessions.value = mapOf("m1" to core)
         runCurrent()
         core.emit(status(101, "t1", "done"))
@@ -175,7 +176,7 @@ class AgentsManagerTest {
 
     @Test
     fun `while on screen the label is written once per turn, again after looking away and back`() = runTest {
-        val manager = AgentsManager(sessions, backgroundScope)
+        val manager = AgentsManager(sessions, spaces, backgroundScope)
         sessions.value = mapOf("m1" to core)
         runCurrent()
         manager.setLooking("m1", setOf("t1"))
@@ -199,7 +200,7 @@ class AgentsManagerTest {
 
     @Test
     fun `agents not on screen are left Done`() = runTest {
-        val manager = AgentsManager(sessions, backgroundScope)
+        val manager = AgentsManager(sessions, spaces, backgroundScope)
         sessions.value = mapOf("m1" to core)
         runCurrent()
         manager.setLooking("m1", setOf("t2"))
@@ -214,7 +215,7 @@ class AgentsManagerTest {
 
     @Test
     fun `a machine without session has no agents and a new session subscribes again`() = runTest {
-        val manager = AgentsManager(sessions, backgroundScope)
+        val manager = AgentsManager(sessions, spaces, backgroundScope)
         sessions.value = mapOf("m1" to core)
         runCurrent()
 
@@ -238,7 +239,7 @@ class AgentsManagerTest {
                 terminal("t5", status = "done", turn = 2, seen = 1, space = null)
             )
         )
-        val manager = AgentsManager(sessions, backgroundScope)
+        val manager = AgentsManager(sessions, spaces, backgroundScope)
         sessions.value = mapOf("m1" to mixed)
         runCurrent()
 
@@ -251,7 +252,7 @@ class AgentsManagerTest {
 
     @Test
     fun `with two windows on the same machine an agent shown by either one is marked as seen`() = runTest {
-        val manager = AgentsManager(sessions, backgroundScope)
+        val manager = AgentsManager(sessions, spaces, backgroundScope)
         sessions.value = mapOf("m1" to core)
         runCurrent()
         val first = Any()
@@ -272,5 +273,46 @@ class AgentsManagerTest {
 
         assertEquals(listOf("2"), core.labelWrites.filter { it.first == "t1" }.map { it.second })
         assertEquals(AgentState.DONE, manager.stateOf("t1"))
+    }
+
+    @Test
+    fun `an agent reported by its machine and by another core that has that machine added is only its machine's`() =
+        runTest {
+            // BUG-006: machine A (m1) shows t163 in a space of its document; machine B (m2) has A added to its
+            // core and reports the same terminal as `a/t163`, with the space label of A's document.
+            val machineA = EventsCore(snapshot(1, terminal("t163", status = "done", turn = 2, seen = 1)))
+            val machineB = EventsCore(
+                snapshot(
+                    1,
+                    terminal("a/t163", status = "done", turn = 2, seen = 1),
+                    terminal("a/t9", status = "working", space = "spB")
+                )
+            )
+            spaces.value = mapOf("m1" to setOf(AgentEventsJson.SPACE), "m2" to setOf("spB"))
+            val manager = AgentsManager(sessions, spaces, backgroundScope)
+            sessions.value = mapOf("m1" to machineA, "m2" to machineB)
+            runCurrent()
+
+            manager.setLooking("m2", setOf("a/t163"))
+            runCurrent()
+
+            assertEquals(listOf("t163"), manager.agents.value.getValue("m1").map { it.address })
+            // The added machine's terminal in a space of B's document stays B's agent.
+            assertEquals(listOf("a/t9"), manager.agents.value.getValue("m2").map { it.address })
+            assertEquals(emptyList<Pair<String, String>>(), machineB.labelWrites)
+            assertEquals(setOf("spB"), manager.snapshots.value.getValue("m2").spaces)
+        }
+
+    @Test
+    fun `agents follow the spaces of the machine's document`() = runTest {
+        spaces.value = emptyMap()
+        val manager = AgentsManager(sessions, spaces, backgroundScope)
+        sessions.value = mapOf("m1" to core)
+        runCurrent()
+        assertEquals(emptyList<String>(), manager.agents.value.getValue("m1").map { it.address })
+
+        spaces.value = mapOf("m1" to setOf(AgentEventsJson.SPACE))
+        runCurrent()
+        assertEquals(listOf("t1", "t2"), manager.agents.value.getValue("m1").map { it.address })
     }
 }

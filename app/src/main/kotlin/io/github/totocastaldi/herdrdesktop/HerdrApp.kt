@@ -61,7 +61,8 @@ class AppContainer(app: Application) {
     val workspaces = WorkspaceManager(connections.sessions, scope)
 
     /** Agents of the connected machines and their states, from the cores' events. */
-    val agents = AgentsManager(connections.sessions, scope).also { workspaces.follow(it.placements) }
+    val agents = AgentsManager(connections.sessions, workspaces.spaceIds, scope)
+        .also { workspaces.follow(it.placements) }
 
     /** The app's windows, for the agents' commands that select or show something. */
     val agentWindows = AgentWindowRegistry()

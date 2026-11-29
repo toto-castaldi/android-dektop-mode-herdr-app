@@ -7,21 +7,24 @@ import kotlinx.serialization.json.JsonObject
 /**
  * Terminals of one core as seen by an `events.subscribe` subscriber: the snapshot and every event applied in
  * order (`schema/README.md` of herdr-core, section Events). Terminals of machines added to that core are in it
- * too, addressed as `machine/t7`.
+ * too, addressed as `machine/t7`. [spaces] are the ids of the spaces in the app's document of the machine whose
+ * core this is: only terminals of those spaces, and their workers, are the app's agents of that machine.
  */
-data class AgentSnapshot(val seq: Long, val records: Map<String, AgentRecord>) {
+data class AgentSnapshot(val seq: Long, val records: Map<String, AgentRecord>, val spaces: Set<String> = emptySet()) {
     /** The app's agents (see [isOwn]), in the core's order; the desktop app's are left out (REQ-AGT-001). */
     val agents: List<AgentRecord> get() = records.values.filter { it.isAgent && isOwn(it) }
 
     /**
-     * True when [record] belongs to a space of the app (it carries the app's space label) or is a worker
-     * started, directly or through other workers, by such a terminal.
+     * True when [record] belongs to a space of the app's document of this machine (its app's space label is
+     * one of [spaces]) or is a worker started, directly or through other workers, by such a terminal. A
+     * terminal of an added machine labelled with a space of that machine's own document is not this
+     * machine's: it is that machine's agent (BUG-006).
      */
     fun isOwn(record: AgentRecord): Boolean {
         val visited = mutableSetOf<String>()
         var current: AgentRecord? = record
         while (current != null && visited.add(current.address)) {
-            if (current.inAppSpace) return true
+            if (current.labels[AgentRecord.APP_SPACE_LABEL] in spaces) return true
             current = current.parent?.let { records[it] }
         }
         return false
@@ -31,7 +34,7 @@ data class AgentSnapshot(val seq: Long, val records: Map<String, AgentRecord>) {
     fun apply(notification: JsonObject): AgentSnapshot {
         val params = notification["params"] as? JsonObject ?: return this
         return when (notification.string("method")) {
-            "missed" -> from(params)
+            "missed" -> from(params).copy(spaces = spaces)
             "event" -> event(params)
             else -> this
         }
@@ -41,7 +44,8 @@ data class AgentSnapshot(val seq: Long, val records: Map<String, AgentRecord>) {
         val seq = params["seq"].long()
         if (seq == null || seq <= this.seq) return this
         val data = params["data"] as? JsonObject ?: JsonObject(emptyMap())
-        return AgentSnapshot(seq, records(params.string("type"), params.string("terminal"), data) ?: records)
+        val changed = records(params.string("type"), params.string("terminal"), data) ?: records
+        return AgentSnapshot(seq, changed, spaces)
     }
 
     /** The records after an event; null when it changes nothing the sidebar shows. */

@@ -203,7 +203,7 @@ class WorkspaceContentTest {
         }
         val space = state.workspace.spaces[0].let { it.copy(tabs = listOf(split) + it.tabs.drop(1)) }
         val withAgent = state.copy(workspace = Workspace(listOf(space) + state.workspace.spaces.drop(1)))
-        var terminals by mutableStateOf(AgentSnapshot(1, mapOf("t1" to shell, "t4" to agent)))
+        var terminals by mutableStateOf(AgentSnapshot(1, mapOf("t1" to shell, "t4" to agent), setOf("sp1")))
         val keys = MutableSharedFlow<Shortcut>(extraBufferCapacity = 8)
         rule.setContent {
             MaterialTheme {

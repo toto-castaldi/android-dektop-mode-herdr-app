@@ -56,6 +56,14 @@ class WorkspaceManager(
     private val states = mutableMapOf<String, MutableStateFlow<WorkspaceState>>()
     private val locks = mutableMapOf<String, Mutex>()
     private val loaded = mutableMapOf<String, CoreRpc>()
+    private val spaceIdsState = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
+
+    /**
+     * By machine id, the ids of the spaces in the app's document last read from its core; a machine without a
+     * session, or whose document was not read yet, is missing. They tell which terminals are the app's agents
+     * of each machine ([AgentsManager], BUG-006).
+     */
+    val spaceIds: StateFlow<Map<String, Set<String>>> = spaceIdsState.asStateFlow()
 
     init {
         scope.launch { sessions.collect(::onSessions) }
@@ -91,6 +99,7 @@ class WorkspaceManager(
             stale
         }
         gone.forEach { flow(it).value = WorkspaceState.Unavailable }
+        spaceIdsState.update { it - gone }
         current.forEach { (id, rpc) ->
             val fresh = synchronized(loaded) { (loaded[id] !== rpc).also { if (it) loaded[id] = rpc } }
             if (fresh) {
@@ -140,7 +149,11 @@ class WorkspaceManager(
                 val (snapshot, labelled) = client.adopt(acted, terminals)
                 if (labelled) terminals = client.terminals.list(all = true)
                 val live = terminals.filterValues { it.live }
-                if (current()) state.value = WorkspaceState.Ready(snapshot.workspace, live)
+                if (current()) {
+                    state.value = WorkspaceState.Ready(snapshot.workspace, live)
+                    val ids = snapshot.workspace.spaces.map { it.id }.toSet()
+                    spaceIdsState.update { it + (machineId to ids) }
+                }
                 result
             } catch (e: CancellationException) {
                 throw e

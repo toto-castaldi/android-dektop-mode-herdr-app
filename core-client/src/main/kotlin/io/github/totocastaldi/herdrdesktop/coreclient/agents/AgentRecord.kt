@@ -28,9 +28,6 @@ data class AgentRecord(
     /** A live program that reported its status, or a worker started by another terminal (`hc run`). */
     val isAgent: Boolean get() = live && (reported || parent != null)
 
-    /** Shown in a space of the app: it carries the app's space label (`herdr-desktop-android.space`). */
-    val inAppSpace: Boolean get() = labels.containsKey(APP_SPACE_LABEL)
-
     /** Last turn a person looked at, on any client; null when the label is missing (not 0). */
     val seen: Long? get() = labels[SEEN_LABEL]?.toLongOrNull()
 
