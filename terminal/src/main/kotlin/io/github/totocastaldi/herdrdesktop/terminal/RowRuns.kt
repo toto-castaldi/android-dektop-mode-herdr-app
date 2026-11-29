@@ -26,13 +26,25 @@ data class RowRuns(val backgrounds: List<BackgroundRun>, val texts: List<TextRun
 /**
  * Splits a screen row into background and text runs, so that a frame needs few draw calls: neighbouring
  * cells with the same background share one rectangle, neighbouring narrow cells with the same style one
- * text, if their glyphs fit the cell ([fitsCell], always true for ASCII). Backgrounds equal to the default
- * are left out (the whole pane is cleared with it).
+ * text, if their glyphs fit the cell ([Glyphs.fitsCell], always true for ASCII). Non-ASCII text is first passed to
+ * [Glyphs.shown], which replaces a grapheme no font has. Backgrounds equal to the default are left out (the
+ * whole pane is cleared with it).
  */
 object RowRunsBuilder {
     private const val ASCII_LAST = 0x7E
 
-    fun build(screen: ScreenRows, row: Int, fitsCell: (String) -> Boolean = { false }): RowRuns {
+    /** How the renderer draws graphemes that are not ASCII. */
+    interface Glyphs {
+        /** The text drawn for [text]: itself, or the replacement character if no font has it. */
+        fun shown(text: String): String = text
+
+        /** Whether the glyph of [text], as returned by [shown], advances by exactly one cell. */
+        fun fitsCell(text: String): Boolean = false
+    }
+
+    private object NoGlyphs : Glyphs
+
+    fun build(screen: ScreenRows, row: Int, glyphs: Glyphs = NoGlyphs): RowRuns {
         val backgrounds = ArrayList<BackgroundRun>()
         val texts = TextRuns()
         val columns = screen.size.columns
@@ -40,7 +52,7 @@ object RowRunsBuilder {
         while (column < columns) {
             val width = screen.widthAt(column, row)
             val cells = if (width == CellWidth.WIDE) 2.coerceAtMost(columns - column) else 1
-            if (width != CellWidth.SPACER_TAIL) addCell(screen, column, row, cells, backgrounds, texts, fitsCell)
+            if (width != CellWidth.SPACER_TAIL) addCell(screen, column, row, cells, backgrounds, texts, glyphs)
             column += cells
         }
         return RowRuns(backgrounds, texts.runs())
@@ -54,7 +66,7 @@ object RowRunsBuilder {
         cells: Int,
         backgrounds: MutableList<BackgroundRun>,
         texts: TextRuns,
-        fitsCell: (String) -> Boolean
+        glyphs: Glyphs
     ) {
         val attributes = screen.attributesAt(column, row)
         val fg = color(screen.foregroundAt(column, row), screen.foreground)
@@ -65,8 +77,12 @@ object RowRunsBuilder {
         // Compared as a number: a style object is made only when a run starts.
         val styleKey = ((if (attributes.inverse) bg else fg).toLong() shl STYLE_SHIFT) or
             (attributes.bits and STYLE_BITS).toLong()
-        val shown = if (text.isEmpty() || text == " " || attributes.invisible) " " else text
-        texts.add(column, cells, shown, styleKey, cells == 1 && (isAscii(shown) || fitsCell(shown)))
+        val shown = when {
+            text.isEmpty() || text == " " || attributes.invisible -> " "
+            isAscii(text) -> text
+            else -> glyphs.shown(text)
+        }
+        texts.add(column, cells, shown, styleKey, cells == 1 && (isAscii(shown) || glyphs.fitsCell(shown)))
     }
 
     /** The style of a key made by `addCell`. */
