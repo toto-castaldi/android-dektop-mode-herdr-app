@@ -1,0 +1,30 @@
+{
+  "id": "BUG-006",
+  "title": "La sidebar Agents mostra due volte un agente quando un core collegato ha tra le sue macchine un'altra macchina collegata all'app",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-002",
+  "type": "Bug",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-AGT-001",
+    "REQ-WS-004"
+  ],
+  "design_references": [
+    "design/integrations",
+    "design/data-model"
+  ],
+  "description": "Il core di una macchina collegata riporta in events.subscribe anche i terminali delle macchine aggiunte a quel core (indirizzo macchina/t7). AgentSnapshot.isOwn considera dell'app ogni terminale con l'etichetta herdr-desktop-android.space, senza verificare che lo spazio sia del documento di quella macchina: lo stesso agente compare una volta sotto la sua macchina e una volta, senza pane, sotto la macchina il cui core la include. La stessa regola vale per i titoli delle tab (TabTitles) e per la scrittura di herdr.seen. L'adozione dei pane (WorkspaceAdoption) ignora già gli spazi che il documento non ha.",
+  "found_in": "v0.2.0 (build dogfood sul Pixel 11 Pro in Desktop Mode collegata a walle e crilin, 2026-11-29)",
+  "steps_to_reproduce": "1. Su un core (crilin) aggiungere come macchina un'altra macchina (walle) con hc machine add. 2. Nell'app collegare entrambe le macchine. 3. In uno spazio dell'app su walle avviare un agente (claude) in un pane.",
+  "expected": "La sidebar Agents mostra l'agente una sola volta, sotto walle con il suo indirizzo (t163).",
+  "actual": "La sidebar mostra due righe: «Idle · claude-code — walle · t163» e «Idle · claude-code — crilin · walle/t163 · no pane».",
+  "acceptance_criteria": [
+    "Un terminale è un agente dell'app di una macchina solo se la sua etichetta herdr-desktop-android.space indica uno spazio del documento degli spazi di quella macchina, o se è un worker avviato (direttamente o tramite altri worker) da un terminale con questa proprietà; la stessa regola vale per sidebar Agents, titoli delle tab e scrittura di herdr.seen.",
+    "Un terminale di una macchina aggiunta al core (macchina/t7) che è in uno spazio del documento di quella macchina resta un suo agente.",
+    "Test di regressione: con lo stesso terminale riportato dal core della sua macchina (t163) e da un altro core che ha quella macchina aggiunta (walle/t163), l'agente risulta solo della sua macchina.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con walle e crilin collegati (crilin con walle aggiunta): la sidebar mostra l'agente una sola volta; l'outcome dice come."
+  ]
+}
