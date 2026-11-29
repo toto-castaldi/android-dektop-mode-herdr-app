@@ -8,6 +8,7 @@ import io.github.totocastaldi.herdrdesktop.R
 import io.github.totocastaldi.herdrdesktop.coreclient.connection.MachineStatus
 import io.github.totocastaldi.herdrdesktop.coreclient.install.CoreOperation
 import io.github.totocastaldi.herdrdesktop.coreclient.protocol.Compatibility
+import io.github.totocastaldi.herdrdesktop.failureText
 
 private const val MILLIS_PER_SECOND = 1_000L
 
@@ -28,7 +29,14 @@ fun statusText(status: MachineStatus): String = when (status) {
     } ?: stringResource(R.string.status_connected, status.coreVersion)
 
     is MachineStatus.Unreachable ->
-        stringResource(R.string.status_unreachable, status.reason, (status.retryInMillis / MILLIS_PER_SECOND).toInt())
+        stringResource(
+            R.string.status_unreachable,
+            failureText(status.reason),
+            (
+                status.retryInMillis /
+                    MILLIS_PER_SECOND
+                ).toInt()
+        )
 
     MachineStatus.AuthFailed -> stringResource(R.string.status_auth_failed)
 

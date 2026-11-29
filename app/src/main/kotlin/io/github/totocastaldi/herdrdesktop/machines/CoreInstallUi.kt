@@ -33,6 +33,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.install.CoreOperation
 import io.github.totocastaldi.herdrdesktop.coreclient.install.MissingPrerequisite
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.Machine
 import io.github.totocastaldi.herdrdesktop.coreclient.protocol.Compatibility
+import io.github.totocastaldi.herdrdesktop.failureText
 
 /** Test tag of the box with the output of the install or update command. */
 const val CORE_OUTPUT_TAG = "core-command-output"
@@ -69,7 +70,12 @@ fun CoreInstallHelp(status: MachineStatus, propose: (CoreOperation) -> Unit) {
         }
 
         is MachineStatus.CoreInstallFailed -> {
-            CommandOutputBox(status.output.ifEmpty { stringResource(R.string.core_no_output) })
+            val notRun = status.notRun
+            if (notRun != null) {
+                HelpText(stringResource(R.string.core_not_run, failureText(notRun)))
+            } else {
+                CommandOutputBox(status.output.ifEmpty { stringResource(R.string.core_no_output) })
+            }
             Button(onClick = { propose(status.operation) }) { Text(stringResource(R.string.core_retry)) }
         }
 

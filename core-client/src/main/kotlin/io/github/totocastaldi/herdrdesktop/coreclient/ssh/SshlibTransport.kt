@@ -1,5 +1,6 @@
 package io.github.totocastaldi.herdrdesktop.coreclient.ssh
 
+import io.github.totocastaldi.herdrdesktop.coreclient.FailureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.connection.CORE_CONNECT_COMMAND
 import io.github.totocastaldi.herdrdesktop.coreclient.connection.CoreStream
 import io.github.totocastaldi.herdrdesktop.coreclient.connection.CoreTransport
@@ -62,8 +63,8 @@ class SshlibTransport(
         val client = client(machine, verifier)
         val result = try {
             withTimeout(connectTimeoutMillis) { connect(client, machine, verifier) ?: openCore(client) }
-        } catch (e: TimeoutCancellationException) {
-            OpenResult.Unreachable(e.message ?: "timeout")
+        } catch (_: TimeoutCancellationException) {
+            OpenResult.Unreachable(FailureReason.Timeout)
         } catch (e: CancellationException) {
             client.disconnect()
             throw e
@@ -78,23 +79,23 @@ class SshlibTransport(
         return try {
             val failure = try {
                 withTimeout(connectTimeoutMillis) { connect(client, machine, verifier) }
-            } catch (e: TimeoutCancellationException) {
-                OpenResult.Unreachable(e.message ?: "timeout")
+            } catch (_: TimeoutCancellationException) {
+                OpenResult.Unreachable(FailureReason.Timeout)
             }
-            if (failure != null) CommandResult.NotRun(failure.describe()) else exec(client, command, onOutput)
+            if (failure != null) CommandResult.NotRun(failure.failure()) else exec(client, command, onOutput)
         } finally {
             client.disconnect()
         }
     }
 
     private suspend fun exec(client: SshClient, command: String, onOutput: (String) -> Unit): CommandResult {
-        val session = client.openSession() ?: return CommandResult.NotRun("cannot open session")
+        val session = client.openSession() ?: return CommandResult.NotRun(FailureReason.SessionRefused)
         val result = if (session.requestExec(command)) {
             val output = CommandOutput()
             val status = withTimeoutOrNull(commandTimeoutMillis) { collect(session, output, onOutput) }
             CommandResult.Exited(status, output.toString())
         } else {
-            CommandResult.NotRun("exec refused")
+            CommandResult.NotRun(FailureReason.ExecRefused)
         }
         session.close()
         return result
@@ -122,13 +123,13 @@ class SshlibTransport(
             is ConnectResult.HostKeyRejected -> OpenResult.HostKeyRejected(checkNotNull(verifier.rejected))
 
             is ConnectResult.TransportError -> OpenResult.Unreachable(
-                connected.cause.javaClass.simpleName,
+                FailureReason.Network(connected.cause.javaClass.simpleName),
                 refused = isConnectionRefused(connected.cause)
             )
 
-            is ConnectResult.AlgorithmMismatch -> OpenResult.Unreachable("algorithm mismatch")
+            is ConnectResult.AlgorithmMismatch -> OpenResult.Unreachable(FailureReason.AlgorithmMismatch)
 
-            is ConnectResult.ProtocolError -> OpenResult.Unreachable("protocol error")
+            is ConnectResult.ProtocolError -> OpenResult.Unreachable(FailureReason.SshProtocol)
         }
         return failure ?: authenticate(client, machine)
     }
@@ -145,18 +146,18 @@ class SshlibTransport(
         return when (auth) {
             AuthResult.Success -> null
             is AuthResult.Failure -> OpenResult.AuthFailed
-            is AuthResult.Error -> OpenResult.Unreachable("authentication error")
+            is AuthResult.Error -> OpenResult.Unreachable(FailureReason.AuthenticationError)
         }
     }
 
     private suspend fun openCore(client: SshClient): OpenResult {
         val session = client.openSession()
         return when {
-            session == null -> OpenResult.Unreachable("cannot open session")
+            session == null -> OpenResult.Unreachable(FailureReason.SessionRefused)
 
             !session.requestExec(CORE_CONNECT_COMMAND) -> {
                 session.close()
-                OpenResult.Unreachable("exec refused")
+                OpenResult.Unreachable(FailureReason.ExecRefused)
             }
 
             else -> OpenResult.Opened(SshCoreStream(client, session))
@@ -235,10 +236,10 @@ internal fun isConnectionRefused(error: Throwable): Boolean = generateSequence(e
 
 private val REFUSED = listOf("Connection refused", "ECONNREFUSED")
 
-/** Why a connection for a command failed, in the words shown with the failed command. */
-private fun OpenResult.describe(): String = when (this) {
-    is OpenResult.Unreachable -> "unreachable: $reason"
-    is OpenResult.HostKeyRejected -> "host key not confirmed"
-    OpenResult.AuthFailed -> "authentication failed"
-    is OpenResult.Opened -> "opened"
+/** Why a connection for a command failed; never called on [OpenResult.Opened]. */
+private fun OpenResult.failure(): FailureReason = when (this) {
+    is OpenResult.Unreachable -> reason
+    is OpenResult.HostKeyRejected -> FailureReason.HostKeyNotConfirmed
+    OpenResult.AuthFailed -> FailureReason.AuthenticationFailed
+    is OpenResult.Opened -> error("An opened connection did not fail")
 }

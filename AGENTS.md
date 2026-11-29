@@ -56,7 +56,7 @@ Architecture and module boundaries: moduli `app` (UI e Desktop Mode), `core-clie
 Closing gate (`docs/PROCESS.md` §6):
 
 ```bash
-./gradlew ktlintCheck detekt
+./gradlew ktlintCheck detekt :app:lintDebug
 ./gradlew compileDebugKotlin
 ./gradlew testDebugUnitTest
 ./gradlew assembleDebug

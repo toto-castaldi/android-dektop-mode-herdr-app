@@ -1,5 +1,6 @@
 package io.github.totocastaldi.herdrdesktop.coreclient.connection
 
+import io.github.totocastaldi.herdrdesktop.coreclient.FailureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.hostkey.HostKey
 import io.github.totocastaldi.herdrdesktop.coreclient.install.CoreOperation
 import io.github.totocastaldi.herdrdesktop.coreclient.install.MissingPrerequisite
@@ -19,7 +20,7 @@ sealed interface MachineStatus {
         MachineStatus
 
     /** The machine cannot be reached; the app retries in [retryInMillis]. */
-    data class Unreachable(val reason: String, val retryInMillis: Long) : MachineStatus
+    data class Unreachable(val reason: FailureReason, val retryInMillis: Long) : MachineStatus
 
     data object AuthFailed : MachineStatus
 
@@ -38,9 +39,15 @@ sealed interface MachineStatus {
     /** The user confirmed [operation] and its command is running; [output] is its output so far. */
     data class CoreInstalling(val operation: CoreOperation, val output: String) : MachineStatus
 
-    /** The command of [operation] failed or could not run; [output] is its output, or the reason it did not run. */
-    data class CoreInstallFailed(val operation: CoreOperation, val exitStatus: Int?, val output: String) :
-        MachineStatus
+    /**
+     * The command of [operation] failed, with its [output], or could not run, because of [notRun].
+     */
+    data class CoreInstallFailed(
+        val operation: CoreOperation,
+        val exitStatus: Int?,
+        val output: String,
+        val notRun: FailureReason? = null
+    ) : MachineStatus
 
     /** The host is on the local network and the app must ask the user for the local network permission. */
     data object LocalNetworkPermissionNeeded : MachineStatus

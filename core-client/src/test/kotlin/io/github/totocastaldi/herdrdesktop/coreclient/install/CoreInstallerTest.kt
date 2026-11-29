@@ -1,5 +1,6 @@
 package io.github.totocastaldi.herdrdesktop.coreclient.install
 
+import io.github.totocastaldi.herdrdesktop.coreclient.FailureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.Machine
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.MachineAuth
 import kotlinx.coroutines.test.runTest
@@ -47,7 +48,7 @@ class CoreInstallerTest {
     fun `a check that fails or cannot run does not block the installer`() = runTest {
         val failing = CoreInstaller { _, _, _ -> CommandResult.Exited(2, "Linux\nriscv64\n") }
         assertTrue(failing.missingPrerequisites(machine).isEmpty())
-        val notRun = CoreInstaller { _, _, _ -> CommandResult.NotRun("unreachable") }
+        val notRun = CoreInstaller { _, _, _ -> CommandResult.NotRun(FailureReason.Timeout) }
         assertTrue(notRun.missingPrerequisites(machine).isEmpty())
     }
 

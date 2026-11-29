@@ -33,7 +33,7 @@ suspend fun WorkspaceClient.startTab(spaceId: String, start: NewTerminal, name: 
     val snapshot = endOnFailure(terminal) {
         val tab = newTab(tabId, terminal.address).copy(name = WorkspaceNames.normalize(name))
         document.update { ws ->
-            check(ws.space(spaceId) != null) { "Space $spaceId no longer exists" }
+            if (ws.space(spaceId) == null) throw SpaceGoneException(spaceId)
             if (ws.shows(terminal.address)) ws else WorkspaceEdits.addTab(ws, spaceId, tab)
         }
     }

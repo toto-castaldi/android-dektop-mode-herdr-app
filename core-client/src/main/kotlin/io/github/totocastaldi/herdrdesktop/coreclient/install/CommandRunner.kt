@@ -1,5 +1,6 @@
 package io.github.totocastaldi.herdrdesktop.coreclient.install
 
+import io.github.totocastaldi.herdrdesktop.coreclient.FailureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.Machine
 
 /** Runs one command on a machine over SSH, with the same host key check and authentication as the core stream. */
@@ -18,5 +19,5 @@ sealed interface CommandResult {
     }
 
     /** The command could not be started: unreachable machine, host key or authentication refused. */
-    data class NotRun(val reason: String) : CommandResult
+    data class NotRun(val reason: FailureReason) : CommandResult
 }

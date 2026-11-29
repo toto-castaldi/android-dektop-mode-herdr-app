@@ -1,5 +1,6 @@
 package io.github.totocastaldi.herdrdesktop.coreclient.connection
 
+import io.github.totocastaldi.herdrdesktop.coreclient.FailureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.hostkey.HostKey
 import io.github.totocastaldi.herdrdesktop.coreclient.hostkey.HostKeyDecision
 import io.github.totocastaldi.herdrdesktop.coreclient.hostkey.HostKeyPolicy
@@ -42,7 +43,8 @@ class ConnectionManagerTest {
             targets += "${machine.host}:${machine.port}"
             val decision = HostKeyPolicy.evaluate(machine.hostKey, serverKey)
             if (decision != HostKeyDecision.Trusted) return OpenResult.HostKeyRejected(decision)
-            return script.removeFirstOrNull()?.invoke() ?: OpenResult.Unreachable("no route")
+            return script.removeFirstOrNull()?.invoke()
+                ?: OpenResult.Unreachable(NO_ROUTE)
         }
     }
 
@@ -112,9 +114,15 @@ class ConnectionManagerTest {
 
         manager.connect(machine.id)
         runCurrent()
-        assertEquals(MachineStatus.Unreachable("no route", 1_000), manager.status(machine.id))
+        assertEquals(
+            MachineStatus.Unreachable(NO_ROUTE, 1_000),
+            manager.status(machine.id)
+        )
         advanceTimeBy(1_001)
-        assertEquals(MachineStatus.Unreachable("no route", 2_000), manager.status(machine.id))
+        assertEquals(
+            MachineStatus.Unreachable(NO_ROUTE, 2_000),
+            manager.status(machine.id)
+        )
         advanceTimeBy(2_001)
         assertEquals(3, transport.targets.size)
     }
@@ -140,7 +148,7 @@ class ConnectionManagerTest {
 
         first.drop()
         runCurrent()
-        assertEquals(MachineStatus.Unreachable("connection lost", 1_000), manager.status(machine.id))
+        assertEquals(MachineStatus.Unreachable(FailureReason.ConnectionLost, 1_000), manager.status(machine.id))
         advanceTimeBy(1_001)
         assertTrue(manager.status(machine.id) is MachineStatus.Connected)
     }
@@ -260,3 +268,5 @@ class ConnectionManagerTest {
         assertTrue(manager.status(machine.id) is MachineStatus.Connected)
     }
 }
+
+private val NO_ROUTE = FailureReason.Network("NoRouteToHostException")

@@ -71,6 +71,29 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // English only until a translation is added (REQ-NFR-005): resources of other languages, also those of the
+    // libraries, are left out of the APK; res/xml/locales_config.xml declares the same list to the system.
+    androidResources {
+        localeFilters += listOf("en")
+    }
+
+    // Gate check of the string resources (REQ-NFR-005), also on :core-client and :terminal: texts written in
+    // layouts or set from code, translations missing or extra, format arguments that do not match.
+    lint {
+        val i18n = listOf(
+            "HardcodedText",
+            "SetTextI18n",
+            "MissingTranslation",
+            "ExtraTranslation",
+            "StringFormatInvalid",
+            "StringFormatMatches",
+            "StringFormatCount"
+        )
+        checkOnly += i18n
+        error += i18n
+        checkDependencies = true
+    }
 }
 
 // Without the signing key the dogfood build stops with a clear message; debug builds and the gate are unaffected.

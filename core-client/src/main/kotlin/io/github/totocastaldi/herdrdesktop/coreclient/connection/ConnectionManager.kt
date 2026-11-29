@@ -1,5 +1,6 @@
 package io.github.totocastaldi.herdrdesktop.coreclient.connection
 
+import io.github.totocastaldi.herdrdesktop.coreclient.FailureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.hostkey.HostKey
 import io.github.totocastaldi.herdrdesktop.coreclient.hostkey.HostKeyDecision
 import io.github.totocastaldi.herdrdesktop.coreclient.install.CommandResult
@@ -71,7 +72,7 @@ class ConnectionManager(
     private val policy: ConnectionPolicy = ConnectionPolicy(),
     private val log: ConnectionLog = ConnectionLog { _, _ -> },
     private val device: DeviceAccess = DeviceAccess(),
-    commands: CommandRunner = CommandRunner { _, _, _ -> CommandResult.NotRun("commands not supported") }
+    commands: CommandRunner = CommandRunner { _, _, _ -> CommandResult.NotRun(FailureReason.Unsupported) }
 ) {
     private val installer = CoreInstaller(commands)
     private val updates = CoreUpdateCheck(commands)
@@ -171,7 +172,7 @@ class ConnectionManager(
                     set(id, MachineStatus.CoreInstallFailed(operation, result.status, result.output))
                 }
 
-                is CommandResult.NotRun -> set(id, MachineStatus.CoreInstallFailed(operation, null, result.reason))
+                is CommandResult.NotRun -> set(id, MachineStatus.CoreInstallFailed(operation, null, "", result.reason))
             }
         }
         synchronized(jobs) { jobs[id] = job }
@@ -209,7 +210,7 @@ class ConnectionManager(
     /** End of an attempt: a final [status] that stops retrying, or a [reason] to retry. */
     private class Outcome(
         val status: MachineStatus? = null,
-        val reason: String = "",
+        val reason: FailureReason = FailureReason.ConnectionLost,
         val connected: Boolean = false,
         val refused: Boolean = false
     )
@@ -271,7 +272,7 @@ class ConnectionManager(
             sessionState.update { if (it[machine.id] === session) it - machine.id else it }
             withContext(NonCancellable) { session.close() }
         }
-        return Outcome(reason = "connection lost", connected = true)
+        return Outcome(reason = FailureReason.ConnectionLost, connected = true)
     }
 
     /** Adds the newer published version, if any, to [connected] while it is still the machine's status. */
@@ -310,12 +311,13 @@ private fun MutableMap<String, Job>.stop(id: String) {
 }
 
 /** Status while waiting to retry; refused local connections are explained in terms of the Linux Terminal. */
-private fun retryStatus(machine: Machine, reason: String, refused: Boolean, phase: TerminalPhase, retry: Long) = when {
-    !machine.isLocal || !refused -> MachineStatus.Unreachable(reason, retry)
-    phase == TerminalPhase.STARTING -> MachineStatus.LocalTerminalStarting(retry)
-    phase == TerminalPhase.OPENED -> MachineStatus.LocalTerminalNotConfigured(false, retry)
-    else -> MachineStatus.LocalTerminalNotRunning(retry)
-}
+private fun retryStatus(machine: Machine, reason: FailureReason, refused: Boolean, phase: TerminalPhase, retry: Long) =
+    when {
+        !machine.isLocal || !refused -> MachineStatus.Unreachable(reason, retry)
+        phase == TerminalPhase.STARTING -> MachineStatus.LocalTerminalStarting(retry)
+        phase == TerminalPhase.OPENED -> MachineStatus.LocalTerminalNotConfigured(false, retry)
+        else -> MachineStatus.LocalTerminalNotRunning(retry)
+    }
 
 private fun HostKeyDecision.toStatus(): MachineStatus = when (this) {
     is HostKeyDecision.Unconfirmed -> MachineStatus.HostKeyUnconfirmed(presented)

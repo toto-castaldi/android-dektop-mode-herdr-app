@@ -1,5 +1,6 @@
 package io.github.totocastaldi.herdrdesktop.coreclient.connection
 
+import io.github.totocastaldi.herdrdesktop.coreclient.FailureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.hostkey.HostKey
 import io.github.totocastaldi.herdrdesktop.coreclient.hostkey.HostKeyDecision
 import io.github.totocastaldi.herdrdesktop.coreclient.hostkey.HostKeyPolicy
@@ -42,7 +43,7 @@ class LocalMachineConnectionTest {
             targets += "${machine.user}@${machine.host}:${machine.port}"
             val decision = HostKeyPolicy.evaluate(machine.hostKey, vmKey)
             return when {
-                !listening -> OpenResult.Unreachable("ConnectException", refused = true)
+                !listening -> OpenResult.Unreachable(FailureReason.Network("ConnectException"), refused = true)
                 decision != HostKeyDecision.Trusted -> OpenResult.HostKeyRejected(decision)
                 !keyAuthorized -> OpenResult.AuthFailed
                 else -> OpenResult.Opened(streams.removeFirstOrNull() ?: FakeCoreStream())
@@ -172,6 +173,9 @@ class LocalMachineConnectionTest {
 
         manager.connect(remote.id)
         runCurrent()
-        assertEquals(MachineStatus.Unreachable("ConnectException", 1_000), manager.status(remote.id))
+        assertEquals(
+            MachineStatus.Unreachable(FailureReason.Network("ConnectException"), 1_000),
+            manager.status(remote.id)
+        )
     }
 }
