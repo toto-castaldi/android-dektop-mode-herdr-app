@@ -6,7 +6,7 @@
   "module": "MOD-001",
   "type": "Bug",
   "priority": "P1",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "fix/BUG-005-pane-terminale-terminato-si-chiude",
   "dependencies": [],
   "requirements": [
@@ -29,5 +29,8 @@
     "Una perdita di collegamento o un core non raggiungibile non chiudono pane né tab: solo la fine del terminale lo fa.",
     "Un test di regressione verifica che la fine di un terminale chiuda il suo pane e, se ultimo, la sua tab.",
     "Il comportamento è verificato sul Pixel 11 Pro in Desktop Mode con un herdr-core reale, con un programma che esce in una tab con un solo pane e in una con due pane."
-  ]
+  ],
+  "outcome": "Dopo ogni azione e a ogni evento in cui un terminale esce da quelli vivi, WorkspaceAdoption toglie dal documento herdr-desktop-android i pane il cui terminale è terminato (terminal.list con all: finished, o indirizzo di questo core assente; un terminale assente di una macchina aggiunta tiene il pane), con la stessa ricomposizione della chiusura manuale; l'ultimo pane chiude la tab, la finestra seleziona un'altra tab e lo spazio resta senza tab. I terminali terminati si calcolano sul documento letto prima della lista, così un pane scritto nel frattempo da un altro client non viene tolto. Senza sessione non gira nessuna azione: connessione persa o core non raggiungibile non chiudono niente; un terminale terminato ad app chiusa chiude il pane alla nuova sessione. Test di regressione in WorkspaceAdoptionTest (pane in una divisione, ultima tab e spazio senza tab, macchina aggiunta, pane scritto dopo la lista, app chiusa, sessione persa). Verifica sul Pixel 11 Pro in Desktop Mode (display esterno) con un herdr-core reale remoto: PaneE2ETest#endedTerminalsClosePanesAndTabs (exit in una tab con due pane, programma che esce con codice 3 nella tab con un solo pane, ultimo pane dell'ultima tab) più PaneE2ETest e WorkspaceE2ETest completi, 5 test OK; logcat senza chiavi, password né contenuto dei terminali. Gate verde. Design aggiornato in integrations.md.",
+  "changelog": "Fixed: il pane di un terminale terminato sul core si chiude da solo, e con l'ultimo pane si chiude la tab",
+  "closed_at": "2026-11-29"
 }
