@@ -1,0 +1,32 @@
+{
+  "id": "BUG-005",
+  "title": "Il pane di un terminale terminato sul core resta aperto con un errore invece di chiudersi",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "Bug",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-WS-002",
+    "REQ-WS-001"
+  ],
+  "design_references": [
+    "design/data-model",
+    "design/integrations"
+  ],
+  "description": "Quando il programma di un terminale finisce sul core (un agente che termina ed esce), l'app lascia il suo pane aperto e vuoto con un errore, invece di seguire lo stato del core e chiudere pane e tab.",
+  "found_in": "v0.1.0 (build dogfood sul Pixel 11 Pro in Desktop Mode collegata a una macchina remota, 2026-11-29)",
+  "steps_to_reproduce": "1. Collegarsi a una macchina e aprire una tab con un pane. 2. Nel pane avviare un agente (o un programma) che al termine del lavoro esce da solo. 3. Attendere che il programma termini.",
+  "expected": "Il pane del terminale terminato si chiude da solo; se era l'ultimo pane della tab, la tab si chiude; il layout aggiornato viene dal documento del core.",
+  "actual": "Il pane resta aperto e nero con l'intestazione «<indirizzo> · terminale non più attivo» e l'errore «Impossibile collegarsi al terminale: not_found»; la tab resta nella barra.",
+  "acceptance_criteria": [
+    "Quando il terminale di un pane termina sul core, il pane si chiude da solo e la divisione rimasta si ricompone come quando l'utente chiude un pane.",
+    "Se il pane era l'ultimo della tab, la tab si chiude e viene selezionata un'altra tab; lo spazio resta anche se non ha più tab.",
+    "La chiusura è scritta nel documento dell'app sul core, così le altre finestre e una nuova apertura dell'app vedono lo stesso layout; succede anche se il terminale è terminato mentre l'app era chiusa.",
+    "Una perdita di collegamento o un core non raggiungibile non chiudono pane né tab: solo la fine del terminale lo fa.",
+    "Un test di regressione verifica che la fine di un terminale chiuda il suo pane e, se ultimo, la sua tab.",
+    "Il comportamento è verificato sul Pixel 11 Pro in Desktop Mode con un herdr-core reale, con un programma che esce in una tab con un solo pane e in una con due pane."
+  ]
+}
