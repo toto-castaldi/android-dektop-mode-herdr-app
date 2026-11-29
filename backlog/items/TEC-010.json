@@ -1,0 +1,21 @@
+{
+  "id": "TEC-010",
+  "title": "Adottare la versione 4.6.0 del template",
+  "version": "v0.2.0",
+  "epic": "EPIC-001",
+  "type": "Task",
+  "priority": "P0",
+  "status": "Todo",
+  "dependencies": [],
+  "design_references": [
+    "PROCESS §3",
+    "process/release"
+  ],
+  "description": "Adottare il template agile-project-template 4.6.0 (da 4.5.1): nuova skill update-template che adotta le release del template direttamente su main, senza item, branch né merge (copia i file indipendenti dal progetto, esegue le migrazioni delle major intermedie, backlog check, commit chore(template) e push solo dopo conferma dell'utente); docs/process/release.md §2 diventa l'elenco unico dei file indipendenti dal progetto e PROCESS.md §5.1, §5.2, §7, add-item e l'avviso di template-check puntano alla skill. Nessun passo di migrazione. Release notes: https://github.com/toto-castaldi/agile-project-template/releases/tag/v4.6.0",
+  "acceptance_criteria": [
+    "docs/PROCESS.md (mantenendo la riga Template del progetto), docs/process/release.md, .agents/skills/add-item/, .agents/skills/update-template/ (nuova) e .agents/tools/backlog.py sono copiati senza modifiche dalla release v4.6.0 del template",
+    "Il Process version in docs/PROCESS.md è 4.6.0 e backlog template-check non segnala aggiornamenti",
+    "Le copie delle skill per Claude Code (.claude/skills/), se presenti, sono allineate a .agents/skills/, compresa update-template",
+    "backlog check passa"
+  ]
+}
