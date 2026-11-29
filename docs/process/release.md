@@ -12,5 +12,10 @@ The procedure is in the `close-version` skill.
 
 ## 2. Adopting a new template version
 
-- Adopting a new version of the template (process, skills, tools) is a `task/` item that references the process sections it adopts; it needs no requirement, because the process is not part of the product.
+- Adopting a new release of the template (process, skills, tools) is not a backlog item: it needs no item, requirement, branch or merge, because the process is not part of the product. It is done only on explicit user request, on a clean, up-to-date `main`, in one commit `chore(template): adopt template vX.Y.Z`, pushed only after the user confirms.
 - The adopted version is the `Process version` at the top of `docs/PROCESS.md`. When pi or Claude Code starts, `backlog template-check` compares it with the latest release of the `Template` named there and shows a notice if the project is behind; the notice never blocks work.
+- The project-agnostic files are taken unchanged from the release: `docs/PROCESS.md` (keeping the project's `Template` line), `docs/process/`, `docs/PROCESS-PARALLEL.md`, `.agents/skills/`, `.agents/tools/`, `.gitattributes`, the `.claude/skills` symlink, and, where the project keeps them, `.pi/extensions/`, `.agents/skills/backlog-overlay/` and the `SessionStart` hook of `.claude/settings.json` (merged into the project's file). The template rules of `.gitignore` are merged into the project's file. A deviation from these files belongs in `Process overrides` of `AGENTS.md`, never in the files themselves.
+- A major release needs a migration of project files: its steps are in the release notes and in `Updating the process in existing projects` of the template's `README.md`, and they are part of the same commit.
+- Item branches still open keep the previous process until they take `main` in; adopting a release while items are `In Progress` is allowed but reported.
+
+The procedure is in the `update-template` skill.

@@ -5,7 +5,7 @@
   "epic": "EPIC-001",
   "type": "Task",
   "priority": "P0",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "task/TEC-010-adottare-template-4-6-0",
   "dependencies": [],
   "design_references": [
@@ -18,5 +18,7 @@
     "Il Process version in docs/PROCESS.md è 4.6.0 e backlog template-check non segnala aggiornamenti",
     "Le copie delle skill per Claude Code (.claude/skills/), se presenti, sono allineate a .agents/skills/, compresa update-template",
     "backlog check passa"
-  ]
+  ],
+  "outcome": "Adottato il template 4.6.0: docs/PROCESS.md (riga Template invariata), docs/process/release.md, .agents/skills/add-item/, la nuova .agents/skills/update-template/ e .agents/tools/backlog.py copiati senza modifiche dal tag v4.6.0 (diff -rq vuoto rispetto alla release, che coincide anche per docs/process/, PROCESS-PARALLEL.md, .gitattributes e .claude/settings.json). .claude/skills è il link simbolico a .agents/skills, quindi update-template è disponibile anche per Claude Code. template-check non segnala aggiornamenti, backlog check passa. Gate Gradle non eseguito: item solo di processo e tooling, nessun codice dell'app toccato.",
+  "closed_at": "2026-11-29"
 }

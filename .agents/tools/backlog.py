@@ -2108,7 +2108,7 @@ def template_check(root: Path) -> dict:
     report["message"] = (
         f"Template update available: process version {report['latest']} ({level}, {upgrade}); "
         f"this project uses {report['current']}. Release notes: {releases}. "
-        "Adopt it in a task/ item (docs/process/release.md §2)."
+        "Adopt it with the update-template skill (docs/process/release.md §2)."
     )
     return report
 
