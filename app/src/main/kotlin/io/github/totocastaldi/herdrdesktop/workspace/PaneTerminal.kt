@@ -1,10 +1,12 @@
 package io.github.totocastaldi.herdrdesktop.workspace
 
+import io.github.totocastaldi.herdrdesktop.coreclient.FailureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.connection.AttachRequest
 import io.github.totocastaldi.herdrdesktop.coreclient.connection.CoreRpc
 import io.github.totocastaldi.herdrdesktop.coreclient.connection.DisplayFacts
 import io.github.totocastaldi.herdrdesktop.coreclient.connection.StreamEvent
 import io.github.totocastaldi.herdrdesktop.coreclient.connection.TerminalStream
+import io.github.totocastaldi.herdrdesktop.coreclient.failureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.protocol.RpcException
 import io.github.totocastaldi.herdrdesktop.terminal.FrameObserver
 import io.github.totocastaldi.herdrdesktop.terminal.GhosttyTerminalEmulator
@@ -37,7 +39,7 @@ sealed interface PaneTerminalState {
     data class Ended(val reason: String?, val exitCode: Int?) : PaneTerminalState
 
     /** The terminal could not be attached, for example because it no longer exists. */
-    data class Failed(val reason: String) : PaneTerminalState
+    data class Failed(val reason: FailureReason) : PaneTerminalState
 }
 
 /**
@@ -63,7 +65,7 @@ internal class PaneTerminal(private val rpc: CoreRpc, val address: String, scope
             @Suppress("TooGenericExceptionCaught") e: Exception
         ) {
             // A dropped session (ProtocolException, IOException) or an emulator failure; never the content.
-            mutableState.value = PaneTerminalState.Failed(e.javaClass.simpleName)
+            mutableState.value = PaneTerminalState.Failed(e.failureReason())
         }
     }
 
@@ -72,7 +74,7 @@ internal class PaneTerminal(private val rpc: CoreRpc, val address: String, scope
         val stream = try {
             rpc.attach(AttachRequest(address, size.columns, size.rows, HISTORY_LINES, display))
         } catch (e: RpcException) {
-            mutableState.value = PaneTerminalState.Failed(e.error.kind ?: e.message.orEmpty())
+            mutableState.value = PaneTerminalState.Failed(e.failureReason())
             return@coroutineScope
         }
         mutableState.value = PaneTerminalState.Live

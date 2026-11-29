@@ -106,14 +106,14 @@ class CoreInstallE2ETest {
     private fun install(target: Machine) {
         awaitStatus(target) { it is MachineStatus.CoreMissing }
         assertEquals(MachineStatus.CoreMissing(), status(target))
-        composeRule.onNodeWithText("herdr-core assente").assertExists()
+        composeRule.onNodeWithText(app.getString(R.string.status_core_missing)).assertExists()
         assertNothingRunsWithoutConfirmation(target)
 
         confirm("Installa herdr-core", "Installare herdr-core su ${target.name}?")
         awaitStatus(target) { it is MachineStatus.Connected || it is MachineStatus.CoreInstallFailed }
         assertTrue("got ${status(target)}", status(target) is MachineStatus.Connected)
         assertTrue(seen.any { it is MachineStatus.CoreInstalling && it.operation == CoreOperation.INSTALL })
-        composeRule.onNodeWithText("Connessa", substring = true).assertExists()
+        composeRule.onNodeWithText(app.getString(R.string.status_connected, ""), substring = true).assertExists()
     }
 
     private fun update(target: Machine) {
@@ -172,10 +172,13 @@ class CoreInstallE2ETest {
         val failed = status(target)
         assertTrue("got $failed", failed is MachineStatus.CoreInstallFailed && failed.output.contains("hc:"))
         failed as MachineStatus.CoreInstallFailed
-        composeRule.onNodeWithText("Installazione di herdr-core non riuscita", substring = true).assertExists()
+        composeRule.onNodeWithText(
+            app.getString(R.string.status_core_install_failed, "").substringBefore("("),
+            substring = true
+        ).assertExists()
         composeRule.onNodeWithTag(CORE_OUTPUT_TAG, useUnmergedTree = true)
             .assertTextContains(failed.output.lines().first { it.startsWith("hc:") }, substring = true)
-        composeRule.onNodeWithText("Riprova").assertExists()
+        composeRule.onNodeWithText(app.getString(R.string.core_retry)).assertExists()
     }
 
     private fun addMachine(): Machine {

@@ -23,6 +23,6 @@ flowchart LR
 ## Finestre in Desktop Mode
 
 - Ogni finestra è un'istanza di `MainActivity` in un task proprio (`FLAG_ACTIVITY_NEW_DOCUMENT | FLAG_ACTIVITY_MULTIPLE_TASK`), quindi una finestra separata, ridimensionabile e massimizzabile (REQ-DM-001).
-- "Nuova finestra", nella schermata degli spazi, apre un'altra finestra sulla stessa macchina e sullo spazio successivo a quello selezionato; macchina e spazio iniziali passano negli extra dell'intent (`WindowTarget`).
+- "New window", nella schermata degli spazi, apre un'altra finestra sulla stessa macchina e sullo spazio successivo a quello selezionato; macchina e spazio iniziali passano negli extra dell'intent (`WindowTarget`).
 - Connessioni, sessioni e stato degli spazi stanno nell'`AppContainer` dell'applicazione e sono condivisi tra le finestre; ogni finestra tiene solo la propria selezione (macchina, spazio, tab) nello stato salvato.
 - L'attività dichiara in `configChanges` dimensioni, layout, densità, display e tema: ridimensionare, massimizzare, spostare la finestra tra display o cambiare la densità non la ricrea, e Compose ridisegna il layout senza perdere stato né connessioni.

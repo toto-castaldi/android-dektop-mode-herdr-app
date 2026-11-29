@@ -1,5 +1,6 @@
 package io.github.totocastaldi.herdrdesktop.coreclient.install
 
+import io.github.totocastaldi.herdrdesktop.coreclient.FailureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.Machine
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.MachineAuth
 import io.github.totocastaldi.herdrdesktop.coreclient.protocol.CoreProtocol
@@ -75,7 +76,7 @@ class CoreUpdateCheckTest {
         assertNull(check(CommandResult.Exited(22, "curl: (22) 404")).availableUpdate(machine, "0.1.20"))
         assertNull(check(CommandResult.Exited(127, "sh: curl: not found")).availableUpdate(machine, "0.1.20"))
         assertNull(check(CommandResult.Exited(null, manifest)).availableUpdate(machine, "0.1.20"))
-        assertNull(check(CommandResult.NotRun("unreachable")).availableUpdate(machine, "0.1.20"))
+        assertNull(check(CommandResult.NotRun(FailureReason.Timeout)).availableUpdate(machine, "0.1.20"))
         assertTrue(commands.all { it == CoreUpdateCheck.LATEST_COMMAND })
         assertTrue(CoreUpdateCheck.LATEST_COMMAND.contains("https://releases.herdr.dev/core/latest.json"))
     }

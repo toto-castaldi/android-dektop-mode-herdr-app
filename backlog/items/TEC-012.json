@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "Task",
   "priority": "P1",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "task/TEC-012-interfaccia-inglese",
   "dependencies": [],
   "requirements": [
     "REQ-NFR-005"
@@ -22,5 +23,8 @@
     "Un controllo automatico nel gate (lint HardcodedText e una regola o test per i Text(\"…\") di Compose) fallisce se un testo per l'utente è scritto nel codice.",
     "I test esistenti che cercano testi dell'interfaccia sono aggiornati e passano; docs/design/configuration.md descrive come sono organizzate le risorse e come si aggiunge una lingua.",
     "Verificato sul Pixel 11 Pro in Desktop Mode, con il dispositivo in italiano, sulle schermate delle macchine, degli spazi e della sidebar degli agenti."
-  ]
+  ],
+  "outcome": "Testi dell'interfaccia in inglese in app/src/main/res/values/strings.xml, senza cartelle values-<lingua>; core-client riporta i motivi di errore come FailureReason (connessione, handshake, comandi non eseguiti, azioni su spazi e pane) e l'app li rende con le proprie risorse (failureText); il nome della macchina locale salvato segue il testo dell'app. Solo l'inglese dichiarato: android:localeConfig con locales_config.xml e androidResources.localeFilters (l'APK non contiene risorse di altre lingue, verificato con aapt2). Nel gate: hardcodedTextCheck (buildSrc, prima della build di ogni modulo) e :app:lintDebug con i soli controlli sulle risorse dei testi (HardcodedText, SetTextI18n, Missing/ExtraTranslation, StringFormat*), aggiunto al gate in AGENTS.md e README; entrambi provati con violazioni inserite apposta. Test: FailureReasonTest, test di core-client aggiornati, CoreInstallE2ETest legge i testi dalle risorse; configuration.md descrive risorse e aggiunta di una lingua, etichette citate in requisiti e design in inglese. Gate superato dopo il riallineamento a main. Verificato sul Pixel 11 Pro in Desktop Mode (display esterno) con il dispositivo in it-IT: schermata delle macchine, e con WorkspaceE2ETest su walle (OK) spazi, tab, pane, menu e sidebar degli agenti in inglese, letti con uiautomator. L'item non aggiunge log. Fuori scope: i messaggi di errore che l'app manda agli agenti tramite il core (AgentCommand*) restano in italiano.",
+  "changelog": "Changed: l'interfaccia è in inglese qualunque sia la lingua del dispositivo, con testi in risorse localizzabili",
+  "closed_at": "2026-11-29"
 }

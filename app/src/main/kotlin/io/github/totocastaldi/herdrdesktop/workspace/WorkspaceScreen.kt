@@ -51,6 +51,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.closePane
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.keepAsTab
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.resizeSplit
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.splitPane
+import io.github.totocastaldi.herdrdesktop.failureText
 import io.github.totocastaldi.herdrdesktop.keyboard.KeyboardLink
 import io.github.totocastaldi.herdrdesktop.keyboard.Shortcut
 import io.github.totocastaldi.herdrdesktop.keyboard.cycle
@@ -286,7 +287,9 @@ fun WorkspaceContent(
 
                 WorkspaceState.Loading -> Message(stringResource(R.string.workspace_loading))
 
-                is WorkspaceState.Failed -> Message(stringResource(R.string.workspace_failed, state.reason))
+                is WorkspaceState.Failed -> Message(
+                    stringResource(R.string.workspace_failed, failureText(state.reason))
+                )
 
                 is WorkspaceState.Ready ->
                     ReadyContent(state, actions, links, selectedSpace) { selectedSpace = it }
@@ -358,7 +361,7 @@ private fun ReadyContent(
     Column(Modifier.fillMaxSize()) {
         state.error?.let {
             Text(
-                stringResource(R.string.workspace_error, it),
+                stringResource(R.string.workspace_error, failureText(it)),
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(8.dp)
             )

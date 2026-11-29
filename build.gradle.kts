@@ -1,3 +1,4 @@
+import io.github.totocastaldi.herdrdesktop.gradle.HardcodedTextCheck
 import io.gitlab.arturbosch.detekt.extensions.DetektExtension
 import org.jlleitschuh.gradle.ktlint.KtlintExtension
 
@@ -27,4 +28,11 @@ subprojects {
         config.setFrom(detektConfig)
         source.setFrom("src/main/kotlin", "src/test/kotlin", "src/androidTest/kotlin")
     }
+
+    // No user-facing text written in the code (REQ-NFR-005): checked before every build of the module.
+    val hardcodedText = tasks.register<HardcodedTextCheck>("hardcodedTextCheck") {
+        sources.from("src/main/kotlin")
+        report.set(layout.buildDirectory.file("reports/hardcoded-text/ok"))
+    }
+    tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(hardcodedText) }
 }

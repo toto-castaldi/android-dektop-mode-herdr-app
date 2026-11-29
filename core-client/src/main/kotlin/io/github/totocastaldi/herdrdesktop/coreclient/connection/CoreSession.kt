@@ -1,5 +1,6 @@
 package io.github.totocastaldi.herdrdesktop.coreclient.connection
 
+import io.github.totocastaldi.herdrdesktop.coreclient.FailureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.protocol.Compatibility
 import io.github.totocastaldi.herdrdesktop.coreclient.protocol.CoreProtocol
 import io.github.totocastaldi.herdrdesktop.coreclient.protocol.Frame
@@ -44,7 +45,7 @@ sealed interface HandshakeResult {
     data class Incompatible(val compatibility: Compatibility) : HandshakeResult
 
     /** The stream ended or carried something that is not the protocol. */
-    data class Failed(val reason: String) : HandshakeResult
+    data class Failed(val reason: FailureReason) : HandshakeResult
 }
 
 /**
@@ -256,16 +257,16 @@ class CoreSession private constructor(
                     HelloLine.Eof -> if (stream.exitStatus() == CORE_NOT_FOUND_EXIT) {
                         HandshakeResult.CoreMissing
                     } else {
-                        HandshakeResult.Failed("Stream closed before hello")
+                        HandshakeResult.Failed(FailureReason.StreamClosed)
                     }
                 }
             } catch (e: CancellationException) {
                 stream.close()
                 throw e
-            } catch (e: IOException) {
-                HandshakeResult.Failed(e.message ?: "hello failed")
-            } catch (e: ProtocolException) {
-                HandshakeResult.Failed(e.message ?: "hello failed")
+            } catch (_: IOException) {
+                HandshakeResult.Failed(FailureReason.ConnectionLost)
+            } catch (_: ProtocolException) {
+                HandshakeResult.Failed(FailureReason.NotHerdrCore)
             }
             if (result !is HandshakeResult.Ready) stream.close()
             return result
@@ -292,11 +293,11 @@ class CoreSession private constructor(
             val error = message?.get("error") as? JsonObject
             val hello = message?.get("result")?.let { runCatching { CoreProtocol.parseHello(it) }.getOrNull() }
             return when {
-                message == null -> HandshakeResult.Failed("Not a herdr-core response")
+                message == null -> HandshakeResult.Failed(FailureReason.NotHerdrCore)
 
                 error != null -> HandshakeResult.Incompatible(CoreProtocol.checkError(RpcError.from(error)))
 
-                hello == null -> HandshakeResult.Failed("Malformed hello response")
+                hello == null -> HandshakeResult.Failed(FailureReason.NotHerdrCore)
 
                 else -> when (val compatibility = CoreProtocol.check(hello)) {
                     Compatibility.Compatible -> HandshakeResult.Ready(

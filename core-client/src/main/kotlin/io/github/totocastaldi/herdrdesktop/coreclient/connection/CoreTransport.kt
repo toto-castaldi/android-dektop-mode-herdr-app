@@ -1,5 +1,6 @@
 package io.github.totocastaldi.herdrdesktop.coreclient.connection
 
+import io.github.totocastaldi.herdrdesktop.coreclient.FailureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.hostkey.HostKeyDecision
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.Machine
 
@@ -28,7 +29,7 @@ sealed interface OpenResult {
      * Network failure, timeout or closed connection: worth retrying. [refused] is true when nothing
      * listens on the port (TCP connection refused), which tells the states of the local machine apart.
      */
-    data class Unreachable(val reason: String, val refused: Boolean = false) : OpenResult
+    data class Unreachable(val reason: FailureReason, val refused: Boolean = false) : OpenResult
 
     /** The host key is unconfirmed or changed: the connection was refused before authenticating. */
     data class HostKeyRejected(val decision: HostKeyDecision) : OpenResult

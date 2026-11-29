@@ -81,7 +81,7 @@ private fun Workspace.changePanes(spaceId: String, tabId: String, change: (PaneN
 suspend fun WorkspaceClient.keepAsTab(spaceId: String, address: String): WorkspaceSnapshot {
     val tab = newTab(ids.next(WorkspaceClient.TAB_PREFIX), address)
     val snapshot = document.update { ws ->
-        check(ws.space(spaceId) != null) { "Space $spaceId no longer exists" }
+        if (ws.space(spaceId) == null) throw SpaceGoneException(spaceId)
         if (ws.shows(address)) ws else WorkspaceEdits.addTab(ws, spaceId, tab)
     }
     snapshot.workspace.paneOf(address)?.let { terminals.place(address, it.spaceId, it.tabId) }

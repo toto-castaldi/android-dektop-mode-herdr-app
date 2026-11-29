@@ -46,6 +46,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.PaneNode
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Tab
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.TabTitles
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
+import io.github.totocastaldi.herdrdesktop.failureText
 import io.github.totocastaldi.herdrdesktop.keyboard.Shortcut
 import io.github.totocastaldi.herdrdesktop.keyboard.cycle
 import io.github.totocastaldi.herdrdesktop.terminal.TerminalView
@@ -185,7 +186,7 @@ internal fun terminalMessage(status: PaneTerminalState): String? = when (status)
     is PaneTerminalState.Ended -> status.exitCode?.let { stringResource(R.string.pane_ended_code, it) }
         ?: stringResource(R.string.pane_ended, status.reason.orEmpty())
 
-    is PaneTerminalState.Failed -> stringResource(R.string.pane_failed, status.reason)
+    is PaneTerminalState.Failed -> stringResource(R.string.pane_failed, failureText(status.reason))
 }
 
 /** The tab being drawn, with the core state its panes show. */

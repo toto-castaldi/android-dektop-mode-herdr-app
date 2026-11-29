@@ -1,5 +1,6 @@
 package io.github.totocastaldi.herdrdesktop.coreclient.connection
 
+import io.github.totocastaldi.herdrdesktop.coreclient.FailureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.hostkey.HostKey
 import io.github.totocastaldi.herdrdesktop.coreclient.install.CommandResult
 import io.github.totocastaldi.herdrdesktop.coreclient.install.CommandRunner
@@ -47,7 +48,9 @@ class CoreInstallFlowTest {
         var opened = 0
 
         override suspend fun open(machine: Machine): OpenResult {
-            val next = queue.removeFirstOrNull() ?: return OpenResult.Unreachable("no route")
+            val next =
+                queue.removeFirstOrNull()
+                    ?: return OpenResult.Unreachable(NO_ROUTE)
             opened++
             return OpenResult.Opened(next())
         }
@@ -176,7 +179,13 @@ class CoreInstallFlowTest {
     @Test
     fun `a command that cannot run is a failure with its reason`() = runTest {
         val commands = Commands {
-            if (it == CoreInstaller.INSTALL_COMMAND) CommandResult.NotRun("authentication failed") else prerequisitesOk
+            if (it ==
+                CoreInstaller.INSTALL_COMMAND
+            ) {
+                CommandResult.NotRun(FailureReason.AuthenticationFailed)
+            } else {
+                prerequisitesOk
+            }
         }
         val manager = manager(Streams(missing), commands)
 
@@ -186,7 +195,7 @@ class CoreInstallFlowTest {
         runCurrent()
 
         assertEquals(
-            MachineStatus.CoreInstallFailed(CoreOperation.INSTALL, null, "authentication failed"),
+            MachineStatus.CoreInstallFailed(CoreOperation.INSTALL, null, "", FailureReason.AuthenticationFailed),
             manager.status(machine.id)
         )
     }
@@ -259,7 +268,7 @@ class CoreInstallFlowTest {
             CommandResult.Exited(0, """{"version":"0.1.20"}"""),
             CommandResult.Exited(0, "<html>502</html>"),
             CommandResult.Exited(6, "curl: (6) Could not resolve host"),
-            CommandResult.NotRun("unreachable")
+            CommandResult.NotRun(FailureReason.Timeout)
         ).forEach { latest ->
             val manager = manager(Streams(compatibleOld), updateCommands(latest))
 
@@ -325,3 +334,5 @@ class CoreInstallFlowTest {
         assertEquals(listOf(CoreUpdateCheck.LATEST_COMMAND), commands.run)
     }
 }
+
+private val NO_ROUTE = FailureReason.Network("NoRouteToHostException")

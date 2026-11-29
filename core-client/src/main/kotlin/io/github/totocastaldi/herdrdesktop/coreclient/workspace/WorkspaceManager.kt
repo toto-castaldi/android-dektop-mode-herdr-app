@@ -1,8 +1,10 @@
 package io.github.totocastaldi.herdrdesktop.coreclient.workspace
 
+import io.github.totocastaldi.herdrdesktop.coreclient.FailureReason
 import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentsManager
 import io.github.totocastaldi.herdrdesktop.coreclient.agents.Placement
 import io.github.totocastaldi.herdrdesktop.coreclient.connection.CoreRpc
+import io.github.totocastaldi.herdrdesktop.coreclient.failureReason
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -17,6 +19,9 @@ import kotlinx.coroutines.sync.withLock
 /** The machine has no session: nothing can be done on its core. */
 class NotConnectedException(machineId: String) : IllegalStateException("Machine $machineId is not connected")
 
+/** The space an action works on was closed meanwhile. */
+class SpaceGoneException(spaceId: String) : IllegalStateException("Space $spaceId no longer exists")
+
 /** Spaces and tabs of a machine as the app shows them. */
 sealed interface WorkspaceState {
     /** The machine is not connected: nothing is shown, nothing is changed. */
@@ -25,12 +30,15 @@ sealed interface WorkspaceState {
     data object Loading : WorkspaceState
 
     /** Copy of the core's state; [error] is the last failed action, if any. */
-    data class Ready(val workspace: Workspace, val terminals: Map<String, TerminalInfo>, val error: String? = null) :
-        WorkspaceState {
+    data class Ready(
+        val workspace: Workspace,
+        val terminals: Map<String, TerminalInfo>,
+        val error: FailureReason? = null
+    ) : WorkspaceState {
         fun cwdOf(address: String): String? = terminals[address]?.cwd
     }
 
-    data class Failed(val reason: String) : WorkspaceState
+    data class Failed(val reason: FailureReason) : WorkspaceState
 }
 
 /**
@@ -140,7 +148,7 @@ class WorkspaceManager(
                 @Suppress("TooGenericExceptionCaught") e: Exception
             ) {
                 // RPC errors, a dropped session (ProtocolException, IOException) or a vanished space.
-                if (current()) fail(state, e.message ?: e.javaClass.simpleName)
+                if (current()) fail(state, e.failureReason())
                 throw e
             }
         }
@@ -158,7 +166,7 @@ class WorkspaceManager(
         }
     }
 
-    private fun fail(state: MutableStateFlow<WorkspaceState>, reason: String) {
+    private fun fail(state: MutableStateFlow<WorkspaceState>, reason: FailureReason) {
         state.update { current ->
             if (current is WorkspaceState.Ready) current.copy(error = reason) else WorkspaceState.Failed(reason)
         }
