@@ -6,7 +6,8 @@
   "module": "MOD-002",
   "type": "Bug",
   "priority": "P1",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "fix/BUG-006-agente-doppio-core-con-macchine-aggiunte",
   "dependencies": [],
   "requirements": [
     "REQ-AGT-001",
