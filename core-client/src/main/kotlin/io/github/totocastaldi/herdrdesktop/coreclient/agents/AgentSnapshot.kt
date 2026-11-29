@@ -71,6 +71,12 @@ data class AgentSnapshot(val seq: Long, val records: Map<String, AgentRecord>) {
         return records + ((address ?: record.address) to record.copy(labels = labels))
     }
 
+    /** The snapshot with the core's `status_ms` of [address] read again from its [record] (`terminal.get`). */
+    fun withStatusMs(address: String, record: JsonObject): AgentSnapshot {
+        val current = records[address] ?: return this
+        return copy(records = records + (address to current.withStatusMs(record)))
+    }
+
     companion object {
         val EMPTY = AgentSnapshot(0, emptyMap())
 
@@ -79,6 +85,13 @@ data class AgentSnapshot(val seq: Long, val records: Map<String, AgentRecord>) {
             val terminals = (o["terminals"] as? JsonArray).orEmpty()
                 .mapNotNull { (it as? JsonObject)?.let(AgentRecord::from) }
             return AgentSnapshot(o["seq"].long() ?: 0, terminals.associateBy { it.address })
+        }
+
+        /** The terminal of a `status` event notification, null for any other notification. */
+        fun statusEventTerminal(notification: JsonObject): String? {
+            val params = notification["params"] as? JsonObject ?: return null
+            val isStatus = notification.string("method") == "event" && params.string("type") == "status"
+            return if (isStatus) params.string("terminal") else null
         }
 
         internal fun channelOf(result: JsonElement): Int? = (result as? JsonObject)?.get("channel").long()?.toInt()

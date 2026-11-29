@@ -137,7 +137,6 @@
     <string name="host_key_confirm_text_local">The Linux Terminal VM presents this host key. Confirm it only if it matches the one shown in the Terminal by ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub.</string>
     <string name="host_key_changed_text_local">The host key of the Linux Terminal VM does not match the confirmed one: the connection is blocked. It happens when the VM was reset; if you did it, use \"Reset host key\".</string>
     <string name="machine_open">Open</string>
-    <string name="workspace_back">← Machines</string>
     <string name="workspace_new_window">New window</string>
     <string name="workspace_unavailable">The machine is not connected: spaces and tabs come back when the app reconnects to the core.</string>
     <string name="workspace_loading">Reading spaces and tabs from the core…</string>
@@ -146,7 +145,7 @@
     <string name="workspace_spaces">Spaces</string>
     <string name="workspace_new_space">New space</string>
     <string name="workspace_new_tab">+ Tab</string>
-    <string name="workspace_no_spaces">No spaces on this machine. Create the first one with \"New space\".</string>
+    <string name="workspace_no_spaces">No spaces on this machine. Create the first one with + next to the machine in the side panel.</string>
     <string name="workspace_no_tabs">No tabs in this space. Create one with \"+ Tab\".</string>
     <string name="workspace_rename">Rename</string>
     <string name="workspace_rename_hint">Leave empty to use the folder name</string>
@@ -179,6 +178,14 @@
     <string name="agents_none">No agents on the connected machines.</string>
     <string name="agents_where">%1$s · %2$s</string>
     <string name="agents_no_pane">%1$s · %2$s · no pane</string>
+    <string name="agent_elapsed_seconds">%1$ds</string>
+    <string name="agent_elapsed_minutes">%1$dm</string>
+    <string name="agent_elapsed_hours">%1$dh</string>
+    <string name="agent_elapsed_days">%1$dd</string>
+    <string name="panel_hide">Hide the side panel</string>
+    <string name="panel_show">Show the side panel</string>
+    <string name="panel_add_machine">+ Add machine</string>
+    <string name="panel_new_space">New space on %1$s</string>
     <string name="peek_title">Peek · %1$s · %2$s</string>
     <string name="peek_keep">Keep as tab</string>
     <string name="peek_close">Close</string>
@@ -202,6 +209,6 @@
     <string name="shortcut_close_pane">Close the pane</string>
     <string name="shortcut_next_pane">Next pane</string>
     <string name="shortcut_previous_pane">Previous pane</string>
-    <string name="shortcut_toggle_sidebar">Show or hide the agents sidebar</string>
+    <string name="shortcut_toggle_sidebar">Show or hide the side panel</string>
     <string name="shortcut_help">This panel</string>
 </resources>

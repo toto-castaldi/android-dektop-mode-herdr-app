@@ -23,6 +23,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.PaneLayout
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Workspace
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceClient
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
+import io.github.totocastaldi.herdrdesktop.panel.newSpaceTag
 import io.github.totocastaldi.herdrdesktop.workspace.E2eSpaces
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -86,7 +87,7 @@ class AdoptionE2ETest {
     fun workersStartedWithTheAppLabelsJoinTheSpaceAndTalkThroughTheCore() {
         assumeTrue("adHost and adUser not given", host != null && user != null)
         val target = connect()
-        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        rule.onNodeWithTag(newSpaceTag(checkNotNull(machine).id)).performClick()
         awaitWorkspace(target) { it.spaces.size == 1 }
         val space = workspaceOf(target).spaces.single()
         val tab = space.tabs.single()
@@ -163,7 +164,7 @@ class AdoptionE2ETest {
             host != null && user != null && args.getString("adClaude") == "true"
         )
         val target = connect()
-        rule.onNodeWithText(text(R.string.workspace_new_space)).performClick()
+        rule.onNodeWithTag(newSpaceTag(checkNotNull(machine).id)).performClick()
         awaitWorkspace(target) { it.spaces.size == 1 }
         val space = workspaceOf(target).spaces.single()
         val shell = space.tabs.single().terminals.single()

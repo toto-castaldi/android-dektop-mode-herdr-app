@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,9 +17,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -32,6 +38,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentState
 import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentView
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.PaneLocation
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
+import kotlinx.coroutines.delay
 
 /** Request to bring a pane to the front; a new instance every time, so selecting the same agent again works. */
 class PaneFocus(val machineId: String, val location: PaneLocation)
@@ -74,12 +81,24 @@ fun AgentSidebar(
     }
 }
 
+/**
+ * The Agents section of the side panel (REQ-WS-004): each row shows the agent's state, name, machine and how
+ * long the state has lasted, refreshed while shown.
+ */
 @Composable
 fun AgentSidebarContent(rows: List<AgentRow>, modifier: Modifier = Modifier, onSelect: (AgentRow) -> Unit) {
-    Surface(Modifier.width(260.dp).fillMaxHeight().testTag("agent-sidebar")) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val next = rows.minOfOrNull { Elapsed.refreshMillis(Elapsed.between(it.agent.since, now)) }
+    LaunchedEffect(now, next != null) {
+        if (next != null) {
+            delay(next)
+            now = System.currentTimeMillis()
+        }
+    }
+    Surface(Modifier.fillMaxSize().testTag("agent-sidebar")) {
         // A focus group: focusing the sidebar from the keyboard enters its first agent.
         Column(
-            modifier.focusGroup().fillMaxSize().safeDrawingPadding().padding(8.dp),
+            modifier.focusGroup().fillMaxSize().padding(8.dp),
             Arrangement.spacedBy(4.dp)
         ) {
             Text(stringResource(R.string.agents_title), style = MaterialTheme.typography.titleMedium)
@@ -87,14 +106,16 @@ fun AgentSidebarContent(rows: List<AgentRow>, modifier: Modifier = Modifier, onS
                 Text(stringResource(R.string.agents_none), style = MaterialTheme.typography.bodySmall)
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(rows, key = { "${it.agent.machineId}/${it.agent.address}" }) { row -> AgentEntry(row, onSelect) }
+                items(rows, key = { "${it.agent.machineId}/${it.agent.address}" }) { row ->
+                    AgentEntry(row, Elapsed.between(row.agent.since, now), onSelect)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun AgentEntry(row: AgentRow, onSelect: (AgentRow) -> Unit) {
+private fun AgentEntry(row: AgentRow, elapsed: Elapsed?, onSelect: (AgentRow) -> Unit) {
     val agent = row.agent
     val indent = if (agent.parent != null) 12.dp else 0.dp
     Column(
@@ -103,13 +124,23 @@ private fun AgentEntry(row: AgentRow, onSelect: (AgentRow) -> Unit) {
             .padding(start = indent, top = 2.dp, bottom = 2.dp)
             .testTag("agent-${agent.machineId}-${agent.address}")
     ) {
-        Text(
-            "${stateLabel(agent.state)} · ${agent.name}",
-            color = stateColor(agent.state),
-            fontWeight = if (agent.state == AgentState.IDLE) FontWeight.Normal else FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${stateLabel(agent.state)} · ${agent.name}",
+                color = stateColor(agent.state),
+                fontWeight = if (agent.state == AgentState.IDLE) FontWeight.Normal else FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            elapsed?.let {
+                Text(
+                    elapsedText(it),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 6.dp).testTag("agent-${agent.machineId}-${agent.address}-time")
+                )
+            }
+        }
         val where = if (row.pane == null) {
             stringResource(R.string.agents_no_pane, row.machineName, agent.address)
         } else {
@@ -126,6 +157,17 @@ private fun AgentEntry(row: AgentRow, onSelect: (AgentRow) -> Unit) {
         }
     }
 }
+
+@Composable
+private fun elapsedText(elapsed: Elapsed) = stringResource(
+    when (elapsed.unit) {
+        ElapsedUnit.SECONDS -> R.string.agent_elapsed_seconds
+        ElapsedUnit.MINUTES -> R.string.agent_elapsed_minutes
+        ElapsedUnit.HOURS -> R.string.agent_elapsed_hours
+        ElapsedUnit.DAYS -> R.string.agent_elapsed_days
+    },
+    elapsed.value
+)
 
 @Composable
 internal fun stateLabel(state: AgentState) = stringResource(
