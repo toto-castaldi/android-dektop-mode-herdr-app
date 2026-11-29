@@ -1,0 +1,30 @@
+{
+  "id": "BUG-004",
+  "title": "Nel terminale alcuni simboli Unicode usati dagli agenti sono disegnati come riquadri vuoti",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-003",
+  "type": "Bug",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-WS-002"
+  ],
+  "design_references": [
+    "design/terminal"
+  ],
+  "description": "Simboli che non sono né in JetBrains Mono né nel ripiego monospace di sistema vengono disegnati come riquadri vuoti (tofu): per esempio ⏵⏵ nella riga di stato di Claude Code. Serve una catena di ripiego che copra i simboli usati dagli agenti di coding.",
+  "found_in": "v0.1.0 (screenshot del Pixel 11 Pro in Desktop Mode con Claude Code su walle, 2026-11-29)",
+  "steps_to_reproduce": "1. Collegarsi a una macchina e aprire un pane. 2. Avviare Claude Code in modalità bypass permissions. 3. Osservare la riga di stato in basso e gli indicatori di avanzamento.",
+  "expected": "La riga di stato mostra ⏵⏵ bypass permissions on, e gli altri simboli di Claude Code (per esempio ✻ ✳ ⎿ ● ❯) si vedono come nel terminale dell'app desktop Herdr.",
+  "actual": "⏵⏵ compare come due riquadri vuoti (▯▯); anche l'indicatore prima di Cogitated non sembra il simbolo atteso.",
+  "acceptance_criteria": [
+    "I simboli usati da Claude Code nell'interfaccia (almeno ⏵ ⏸ ✻ ✳ ✶ ✢ · ⎿ ● ❯ ↓ ⇆) si vedono come glifi veri, non come riquadri vuoti, e occupano la cella prevista.",
+    "Un glifo che nessun font disponibile ha è disegnato con il carattere sostitutivo, senza spostare la griglia.",
+    "Un test di regressione verifica che i simboli elencati siano disegnati con un font che li contiene.",
+    "Il rendering e i frame al secondo durante l'output continuo non peggiorano (REQ-NFR-003).",
+    "Un nuovo font incluso nell'app ha una licenza compatibile con Apache-2.0.",
+    "Il comportamento è verificato sul Pixel 11 Pro in Desktop Mode con Claude Code su un herdr-core reale."
+  ]
+}
