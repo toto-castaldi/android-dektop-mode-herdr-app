@@ -38,7 +38,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "0.1.0"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "io.github.totocastaldi.herdrdesktop.HerdrTestRunner"
     }
 
     signingConfigs {

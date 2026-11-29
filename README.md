@@ -84,7 +84,7 @@ adb shell pm revoke io.github.totocastaldi.herdrdesktop android.permission.ACCES
 adb shell pm clear-permission-flags io.github.totocastaldi.herdrdesktop \
   android.permission.ACCESS_LOCAL_NETWORK user-set user-fixed                      # permesso non concesso: senza, il test del dialogo viene saltato
 adb shell am instrument -w -e class io.github.totocastaldi.herdrdesktop.LocalNetworkPermissionTest [-e lanHost <host della LAN>] \
-  io.github.totocastaldi.herdrdesktop.test/androidx.test.runner.AndroidJUnitRunner   # dialogo del permesso di rete locale, senza disinstallare
+  io.github.totocastaldi.herdrdesktop.test/io.github.totocastaldi.herdrdesktop.HerdrTestRunner   # dialogo del permesso di rete locale, senza disinstallare
 ./gradlew :core-client:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.e2eLocal=running                   # core locale: Terminal aperto (oppure =stopped, Terminal chiuso)
 ./gradlew :app:connectedDebugAndroidTest \
@@ -96,19 +96,19 @@ adb shell am instrument -w -e class io.github.totocastaldi.herdrdesktop.LocalNet
   -Pandroid.testInstrumentationRunnerArguments.wsUser=<utente>                    # spazi e tab su un core reale (wsPort, wsDisplay, wsRestart=setup|verify, wsDeleteKey)
 adb shell am instrument -w -e class io.github.totocastaldi.herdrdesktop.workspace.PaneE2ETest \
   -e wsHost <host> -e wsUser <utente> [-e wsDisplay <id>] [-e wsHostKey SHA256:…] \
-  io.github.totocastaldi.herdrdesktop.test/androidx.test.runner.AndroidJUnitRunner   # pane e terminali su un core reale
+  io.github.totocastaldi.herdrdesktop.test/io.github.totocastaldi.herdrdesktop.HerdrTestRunner   # pane e terminali su un core reale
 adb shell am instrument -w -e class io.github.totocastaldi.herdrdesktop.workspace.TerminalPerformanceE2ETest \
   -e wsPerf true -e wsHost <host della LAN> -e wsUser <utente> [-e wsDisplay <id>] \
-  io.github.totocastaldi.herdrdesktop.test/androidx.test.runner.AndroidJUnitRunner   # latenza e frame rate (REQ-NFR-003), risultati in logcat con tag PaneE2E
+  io.github.totocastaldi.herdrdesktop.test/io.github.totocastaldi.herdrdesktop.HerdrTestRunner   # latenza e frame rate (REQ-NFR-003), risultati in logcat con tag PaneE2E
 ./gradlew :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.agHost=<host> \
   -Pandroid.testInstrumentationRunnerArguments.agUser=<utente>                    # sidebar degli agenti e peek su un core reale (agPort, agHostKey, agDisplay, agDeleteKey)
 adb shell am instrument -w -e class io.github.totocastaldi.herdrdesktop.agents.AdoptionE2ETest \
   -e adHost <host> -e adUser <utente> \
-  io.github.totocastaldi.herdrdesktop.test/androidx.test.runner.AndroidJUnitRunner   # terminali avviati dagli agenti negli spazi (adPort, adHostKey, adDisplay; adClaude=true con Claude Code nel pane)
+  io.github.totocastaldi.herdrdesktop.test/io.github.totocastaldi.herdrdesktop.HerdrTestRunner   # terminali avviati dagli agenti negli spazi (adPort, adHostKey, adDisplay; adClaude=true con Claude Code nel pane)
 adb shell am instrument -w -e class io.github.totocastaldi.herdrdesktop.agents.AgentCommandsE2ETest \
   -e acHost <host> -e acUser <utente> \
-  io.github.totocastaldi.herdrdesktop.test/androidx.test.runner.AndroidJUnitRunner   # comandi degli agenti con la ricetta hda (acPort, acHostKey, acDisplay, acPauseMillis)
+  io.github.totocastaldi.herdrdesktop.test/io.github.totocastaldi.herdrdesktop.HerdrTestRunner   # comandi degli agenti con la ricetta hda (acPort, acHostKey, acDisplay, acPauseMillis)
 ./gradlew :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=io.github.totocastaldi.herdrdesktop.WindowsE2ETest   # finestre su monitor esterno in Desktop Mode (winDisplay; con wsHost, wsUser e wsHostKey anche due finestre su un core reale; wsKey=write crea solo la chiave). Con am instrument -w, senza disinstallare
 ./gradlew installDebug                                                            # installa l'APK di debug sul dispositivo

@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P1",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-019-messaggio-fuori-desktop-mode",
   "dependencies": [],
   "requirements": [
     "REQ-DM-004",
@@ -24,5 +25,8 @@
     "Tutti i nuovi testi sono risorse in inglese (REQ-NFR-005).",
     "Test unitari della logica che decide se mostrare il messaggio e test strumentale del messaggio.",
     "Verificato sul Pixel 11 Pro: avvio sullo schermo del telefono senza monitor (messaggio), avvio in Desktop Mode (nessun messaggio), scollegamento e ricollegamento del monitor con un core collegato."
-  ]
+  ],
+  "outcome": "DesktopModeGate in :app: fuori da Desktop Mode (finestra sul display integrato, criterio DesktopMode.isDesktop registrato in docs/design/context.md) la finestra mostra solo il messaggio 'Use Desktop Mode' (risorse inglesi), che prende tutti i puntatori; l'attività lascia passare solo Back; l'interfaccia resta composta dietro il messaggio con dimensione e densità dell'ultimo layout desktop, quindi i terminali non vengono ridimensionati né chiusi. Runner dei test strumentali HerdrTestRunner (finestre trattate come in Desktop Mode salvo -e desktopModeGate real), README aggiornato. Test: DesktopModeTest (JVM, 7), DesktopModeGateTest e DesktopModeWindowTest (strumentali) più MainActivityTest, ShortcutKeysTest, WorkspaceContentTest e PanelTest verdi sul Pixel 11 Pro dopo il riallineamento a main. Verificato sul Pixel 11 Pro: avvio sullo schermo del telefono (display 0) con il solo messaggio (uiautomator e screenshot), avvio sul monitor (display 3) senza messaggio con i core collegati; scollegamento e ricollegamento del monitor fatti dall'utente con crilin collegato: messaggio sul telefono, poi spazio, tab e terminale come prima, stesso processo e stesse ActivityRecord (nessuna ricreazione). Logcat senza chiavi, password né contenuto dei terminali. Gate verde.",
+  "changelog": "Added: fuori da Desktop Mode la finestra mostra solo un messaggio che chiede di usare monitor, tastiera e mouse",
+  "closed_at": "2026-11-29"
 }
