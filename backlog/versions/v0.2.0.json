@@ -4,6 +4,7 @@
   "state": "Open",
   "scope_changes": [
     "2026-11-29: Aggiunto BUG-005 (pane e tab di un terminale terminato sul core si chiudono da soli), deciso dall'utente durante il dogfooding.",
-    "2026-11-29: Aggiunto TEC-012 (interfaccia in inglese, risorse localizzabili, lingua bloccata), deciso dall'utente."
+    "2026-11-29: Aggiunto TEC-012 (interfaccia in inglese, risorse localizzabili, lingua bloccata), deciso dall'utente.",
+    "2026-11-29: Aggiunta US-017 (pannello laterale con spazi di tutte le macchine e agenti), decisa dall'utente."
   ]
 }

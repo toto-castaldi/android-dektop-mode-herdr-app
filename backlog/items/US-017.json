@@ -1,0 +1,35 @@
+{
+  "id": "US-017",
+  "title": "Pannello laterale con spazi di tutte le macchine e agenti, chiudibile e regolabile",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [
+    "TEC-012"
+  ],
+  "requirements": [
+    "REQ-WS-004",
+    "REQ-AGT-001",
+    "REQ-WS-001",
+    "REQ-CONN-001"
+  ],
+  "design_references": [
+    "design/context",
+    "design/data-model"
+  ],
+  "description": "Come utente in Desktop Mode voglio a sinistra un unico pannello con gli spazi di tutte le mie macchine sopra e gli agenti sotto, come nell'app desktop Herdr, per passare da uno spazio all'altro anche tra macchine diverse senza tornare all'elenco delle macchine. Riferimento: screenshot dell'app desktop Herdr; la sezione Settings di quello screenshot resta fuori.",
+  "acceptance_criteria": [
+    "A sinistra della finestra il pannello mostra la sezione Spaces sopra e la sezione Agents sotto; la sidebar degli agenti a destra non c'è più.",
+    "Spaces elenca tutte le macchine configurate con il loro stato e un comando + per creare uno spazio su quella macchina; sotto ogni macchina collegata ci sono i suoi spazi dell'app, e selezionarne uno lo apre nella finestra anche se è di un'altra macchina rispetto a quello mostrato.",
+    "Agents mostra gli agenti di tutte le macchine collegate con stato, macchina e tempo come oggi; selezionarli porta in primo piano il loro pane o li apre in peek (REQ-AGT-001, REQ-AGT-002).",
+    "In fondo al pannello il comando + Add machine apre la configurazione delle macchine (aggiunta, modifica, rimozione, collegamento); non c'è una voce Settings.",
+    "Un'icona nel pannello lo chiude, lasciando al contenuto tutta la larghezza, e un'icona visibile con il pannello chiuso lo riapre.",
+    "Trascinando il bordo destro del pannello se ne regola la larghezza entro un minimo e un massimo; trascinando il divisore tra Spaces e Agents se ne regola la divisione verticale; stato chiuso o aperto, larghezza e divisione restano dopo il riavvio dell'app e non scrivono nulla sul core.",
+    "Tutti i nuovi testi sono risorse in inglese (REQ-NFR-005).",
+    "Test unitari per la logica di raggruppamento per macchina e per i limiti di larghezza e divisione; test strumentali del pannello (chiusura, riapertura, trascinamento, Add machine).",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con mouse, con almeno due macchine collegate a herdr-core reali."
+  ]
+}
