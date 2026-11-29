@@ -1,5 +1,5 @@
 {
   "id": "v0.2.0",
-  "goal": "Obiettivo da definire con l'utente dopo la chiusura di v0.1.0; per ora contiene l'adozione del template 4.5.1.",
-  "state": "Planned"
+  "goal": "Rifinire l'uso quotidiano sul Pixel 11 Pro emerso dal dogfooding di v0.1.0: terminale fedele ai simboli degli agenti e tab riconoscibili come nell'app desktop Herdr.",
+  "state": "Open"
 }
