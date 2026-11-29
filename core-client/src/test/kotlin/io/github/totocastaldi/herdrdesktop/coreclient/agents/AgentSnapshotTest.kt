@@ -30,7 +30,7 @@ class AgentSnapshotTest {
                 terminal("walle/t7", status = "blocked", turn = 1, seen = 0)
             )
         )
-    )
+    ).copy(spaces = setOf(AgentEventsJson.SPACE))
 
     @Test
     fun `agents are the live terminals that reported or were started by another, also on added machines`() {
@@ -102,7 +102,7 @@ class AgentSnapshotTest {
                     terminal("t7", parent = "t6", space = null)
                 )
             )
-        )
+        ).copy(spaces = setOf(AgentEventsJson.SPACE))
 
         // t2 and t3 are workers (directly or not) of the app's t1; t4 is the desktop app's, t5 its worker;
         // t6 and t7 start each other, without looping.
@@ -115,5 +115,39 @@ class AgentSnapshotTest {
 
         // t3, a worker of t1, has its own space label.
         assertEquals(listOf("t3", "walle/t7"), s.agents.map { it.address })
+    }
+
+    @Test
+    fun `spaces survive events and missed`() {
+        val missed = """{"jsonrpc":"2.0","method":"missed","params":${snapshot(50, terminal("t5", status = "done"))}}"""
+        assertEquals(start.spaces, start.on(status(11, "t1", "done"), missed, status(51, "t5", "working")).spaces)
+    }
+
+    @Test
+    fun `a terminal labelled with a space missing from this machine's document is not its agent, nor its workers`() {
+        // BUG-006: machine B's core reports machine A's t163 (added to B) as `a/t163`, labelled with a space of
+        // A's document; on B it is not an agent of the app, while B's own added-machine terminal in one of B's
+        // spaces stays B's.
+        val onB = AgentSnapshot.from(
+            parse(
+                snapshot(
+                    1,
+                    terminal("a/t163", status = "working", space = "spA"),
+                    terminal("a/t164", parent = "a/t163", space = null),
+                    terminal("a/t7", status = "working", space = "spB"),
+                    terminal("t1", status = "done", space = "spB")
+                )
+            )
+        ).copy(spaces = setOf("spB"))
+        assertEquals(listOf("a/t7", "t1"), onB.agents.map { it.address })
+
+        val onA = AgentSnapshot.from(parse(snapshot(1, terminal("t163", status = "working", space = "spA"))))
+            .copy(spaces = setOf("spA"))
+        assertEquals(listOf("t163"), onA.agents.map { it.address })
+    }
+
+    @Test
+    fun `without the document's spaces nothing is an agent of the app`() {
+        assertEquals(emptyList<String>(), start.copy(spaces = emptySet()).agents.map { it.address })
     }
 }

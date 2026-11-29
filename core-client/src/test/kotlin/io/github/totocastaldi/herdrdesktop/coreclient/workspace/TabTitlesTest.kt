@@ -16,7 +16,8 @@ class TabTitlesTest {
         PaneNode.Split("tb1", Axis.ROW, terminals.mapIndexed { i, t -> PaneNode.Leaf("p$i", t) })
     )
 
-    private fun snapshot(vararg records: AgentRecord) = AgentSnapshot(1, records.associateBy { it.address })
+    private fun snapshot(vararg records: AgentRecord) =
+        AgentSnapshot(1, records.associateBy { it.address }, setOf("sp1"))
 
     private val shell = AgentRecord("t1", title = "toto@vps: ~/herdr", labels = inSpace)
     private val claude = AgentRecord(
@@ -61,6 +62,13 @@ class TabTitlesTest {
     fun `an agent of the desktop app is shown as a plain terminal`() {
         val foreign = claude.copy(labels = mapOf("herdr.space" to "x"))
         assertEquals(TabTitle("✳ Claude Code"), TabTitles.of(tab("t2"), 0, null, snapshot(foreign)))
+    }
+
+    @Test
+    fun `an agent labelled with a space that is not in this machine's document is shown as a plain terminal`() {
+        // BUG-006: a terminal of another machine added to this core, in a space of that machine's document.
+        val other = claude.copy(address = "walle/t2", labels = mapOf(AgentRecord.APP_SPACE_LABEL to "sp9"))
+        assertEquals(TabTitle("✳ Claude Code"), TabTitles.of(tab("walle/t2"), 0, null, snapshot(other)))
     }
 
     @Test

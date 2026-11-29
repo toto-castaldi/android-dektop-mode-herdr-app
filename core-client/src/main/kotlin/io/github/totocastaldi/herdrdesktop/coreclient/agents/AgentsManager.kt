@@ -4,6 +4,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.connection.CoreRpc
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,10 +35,19 @@ data class Placement(val spaceId: String?, val tabId: String?)
  * Agents of the app's spaces on every connected machine (REQ-AGT-001): for each session it subscribes to
  * the core's events, keeps the snapshot up to date and takes a fresh one at every new session. The shown
  * state is always the core's: looking at an agent writes `herdr.seen` on the core, and the label coming back
- * turns Done into Idle.
+ * turns Done into Idle. [spaces] gives, by machine id, the ids of the spaces in the app's document of that machine
+ * ([WorkspaceManager.spaceIds]): only their terminals and workers are the app's agents of the machine, so a
+ * terminal of a machine added to another core is not shown again under that core (BUG-006).
  */
-class AgentsManager(private val sessions: StateFlow<Map<String, CoreRpc>>, private val scope: CoroutineScope) {
+class AgentsManager(
+    private val sessions: StateFlow<Map<String, CoreRpc>>,
+    private val spaces: Flow<Map<String, Set<String>>>,
+    private val scope: CoroutineScope
+) {
     private val snapshotsState = MutableStateFlow<Map<String, AgentSnapshot>>(emptyMap())
+
+    /** The last [spaces] received, by machine id. */
+    private var spaceIds: Map<String, Set<String>> = emptyMap()
 
     /** By machine id, every terminal of its core with its labels, as the events keep it (agents' commands). */
     val snapshots: StateFlow<Map<String, AgentSnapshot>> = snapshotsState.asStateFlow()
@@ -63,6 +73,17 @@ class AgentsManager(private val sessions: StateFlow<Map<String, CoreRpc>>, priva
 
     init {
         scope.launch { sessions.collect(::onSessions) }
+        // A machine whose document's spaces changed publishes its snapshot again with them.
+        scope.launch {
+            spaces.collect { current ->
+                synchronized(snapshotsState) {
+                    val previous = spaceIds
+                    spaceIds = current
+                    (previous.keys + current.keys).filter { previous[it] != current[it] }
+                        .forEach { id -> snapshots.value[id]?.let { publish(id, it) } }
+                }
+            }
+        }
     }
 
     /**
@@ -138,17 +159,20 @@ class AgentsManager(private val sessions: StateFlow<Map<String, CoreRpc>>, priva
         }
     }
 
-    private fun publish(machineId: String, snapshot: AgentSnapshot?) {
-        snapshotsState.update { if (snapshot == null) it - machineId else it + (machineId to snapshot) }
-        agentsState.update { all ->
-            if (snapshot == null) {
-                all - machineId
-            } else {
-                all + (machineId to snapshot.agents.map { it.view(machineId) })
+    private fun publish(machineId: String, received: AgentSnapshot?) {
+        synchronized(snapshotsState) {
+            val snapshot = received?.copy(spaces = spaceIds[machineId].orEmpty())
+            snapshotsState.update { if (snapshot == null) it - machineId else it + (machineId to snapshot) }
+            agentsState.update { all ->
+                if (snapshot == null) {
+                    all - machineId
+                } else {
+                    all + (machineId to snapshot.agents.map { it.view(machineId) })
+                }
             }
-        }
-        placementsState.update { all ->
-            if (snapshot == null) all - machineId else all + (machineId to snapshot.placements())
+            placementsState.update { all ->
+                if (snapshot == null) all - machineId else all + (machineId to snapshot.placements())
+            }
         }
         markSeen(machineId)
     }

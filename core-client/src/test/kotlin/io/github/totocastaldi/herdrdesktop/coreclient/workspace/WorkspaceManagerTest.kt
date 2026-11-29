@@ -30,6 +30,23 @@ class WorkspaceManagerTest {
     }
 
     @Test
+    fun `the space ids of each machine's document follow its core and leave with its session`() = runTest {
+        val manager = WorkspaceManager(sessions, backgroundScope, CountingIds())
+        sessions.value = mapOf("m1" to core)
+        runCurrent()
+        assertEquals(mapOf("m1" to emptySet<String>()), manager.spaceIds.value)
+
+        manager.perform("m1") { createSpace() }
+        runCurrent()
+        val space = ready(manager).workspace.spaces.single()
+        assertEquals(mapOf("m1" to setOf(space.id)), manager.spaceIds.value)
+
+        sessions.value = emptyMap()
+        runCurrent()
+        assertTrue(manager.spaceIds.value.isEmpty())
+    }
+
+    @Test
     fun `actions show the core's answer and terminals`() = runTest {
         val manager = WorkspaceManager(sessions, backgroundScope, CountingIds())
         sessions.value = mapOf("m1" to core)
