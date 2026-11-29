@@ -6,7 +6,7 @@
   "module": "MOD-003",
   "type": "Bug",
   "priority": "P1",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "fix/BUG-004-simboli-unicode-riquadri-vuoti",
   "dependencies": [],
   "requirements": [
@@ -27,5 +27,8 @@
     "Il rendering e i frame al secondo durante l'output continuo non peggiorano (REQ-NFR-003).",
     "Un nuovo font incluso nell'app ha una licenza compatibile con Apache-2.0.",
     "Il comportamento è verificato sul Pixel 11 Pro in Desktop Mode con Claude Code su un herdr-core reale."
-  ]
+  ],
+  "outcome": "Catena di ripiego dei font del terminale: JetBrains Mono, poi Noto Sans Symbols 2 2.008 e Noto Sans Symbols 2.003 (OFL-1.1, TTF non hinted dalle release notofonts scaricati con SHA-256 del version catalog negli asset terminal-font/, licenza in NOTICE e Noto-OFL.txt), poi il monospace di sistema (che copre ⇆). CellPainter: un grafema non ASCII che nessun font della catena ha (né intero né il primo code point) diventa U+FFFD prima del raggruppamento delle celle (RowRunsBuilder.Glyphs), quindi la griglia non si sposta; testo e avanzamento misurati una volta per grafema; un glifo disegnato da solo è centrato se più stretto della cella e ristretto con textScaleX se più largo, anche sotto il cursore a blocco. Test: JVM RowRunsBuilderTest (sostitutivo nel raggruppamento, ASCII fuori dalla ricerca dei glifi); strumentali TerminalFontsTest.theSymbolsOfCodingAgentsHaveARealGlyph (⏵ ⏸ ✻ ✳ ✶ ✢ · ⎿ ● ❯ ↓ ⇆ ✽ ⏺ ⎯ con glifo nella catena) e CellPainterGlyphTest (simboli disegnati dentro la loro cella, U+0378 disegnato come U+FFFD, carattere successivo non spostato): 21/21 test di :terminal verdi sul Pixel 11 Pro. E2E PaneE2ETest.agentSymbolsAreDrawnWithAFontThatHasThem su herdr-core reale (sessione HC_SESSION separata con chiave di test ristretta, host key verificata) in Desktop Mode sul monitor esterno: i simboli arrivano ciascuno in una cella stretta e si vedono come glifi veri, Claude Code in bypass permissions mostra ⏵⏵ bypass permissions on (verificato anche su screenshot del display). REQ-NFR-003 con TerminalPerformanceE2ETest, per decisione dell'utente chiuso con un confronto A/B con main nelle stesse condizioni (Pixel su rete mobile + VPN, non la LAN richiesta da REQ-NFR-003; finestra 198x30; build alternate): main p50 42,1/42,3, p95 51,6/52,0, p99 54,1/54,9 ms, 59,7/59,9 fps, frame max 100,5/47 ms; BUG-004 p50 42,7/42,1, p95 52,2/50,4, p99 55,9/54,7 ms, 59,9/59,9 fps, frame max 44/32 ms. Nessuna regressione; la p50 sopra 40 ms c'è anche su main e dipende dalla rete (in US-005 via Ethernet p50 35-38 ms). Gate di chiusura verde. Nessun log nuovo; logcat dei test con soli tempi e contatori. Nuove dipendenze solo font OFL-1.1, compatibili con Apache-2.0.",
+  "changelog": "Fixed: i simboli usati dagli agenti di coding (per esempio ⏵⏵, ✻, ⎿) non sono più riquadri vuoti nel terminale",
+  "closed_at": "2026-11-29"
 }
