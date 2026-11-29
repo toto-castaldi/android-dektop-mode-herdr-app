@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -24,20 +27,29 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.totocastaldi.herdrdesktop.R
+import io.github.totocastaldi.herdrdesktop.agents.stateColor
+import io.github.totocastaldi.herdrdesktop.agents.stateLabel
+import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentSnapshot
+import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentState
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Space
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Tab
-import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceNames
+import io.github.totocastaldi.herdrdesktop.coreclient.workspace.TabTitle
+import io.github.totocastaldi.herdrdesktop.coreclient.workspace.TabTitles
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
 
 /** Actions on the core and the dialogs that ask before renaming or closing. */
@@ -45,9 +57,16 @@ internal class Controls(val actions: WorkspaceActions, val prompt: (Prompt) -> U
 
 /**
  * A selectable entry: shown [text], whether it is [selected], test tag ([tag], and `<tag>-menu` for its menu).
- * [bounded] entries share a width-limited row and shorten their text; the others take the width they need.
+ * [bounded] entries share a width-limited row and shorten their text; the others take the width they need, up to
+ * a maximum. [state] is the state of the agent shown by the entry, if any (tabs).
  */
-internal class EntryModel(val text: String, val selected: Boolean, val tag: String, val bounded: Boolean = false)
+internal class EntryModel(
+    val text: String,
+    val selected: Boolean,
+    val tag: String,
+    val bounded: Boolean = false,
+    val state: AgentState? = null
+)
 
 @Composable
 internal fun SpaceList(
@@ -81,10 +100,12 @@ internal fun SpaceList(
 }
 
 @Composable
+@Suppress("LongParameterList")
 internal fun TabBar(
     space: Space,
     selected: String?,
     controls: Controls,
+    tabs: TabView,
     onSelect: (String) -> Unit,
     onNewTab: () -> Unit
 ) {
@@ -94,10 +115,11 @@ internal fun TabBar(
         Alignment.CenterVertically
     ) {
         space.tabs.forEachIndexed { index, tab ->
-            val label = WorkspaceNames.tabLabel(tab, index)
+            val title = tabs.title(space, tab)
+            val label = title.text
             val actions = controls.actions
             Entry(
-                EntryModel(label, tab.id == selected, "tab-$index"),
+                EntryModel(label, tab.id == selected, "tab-$index", state = title.state),
                 onClick = { onSelect(tab.id) },
                 menu = listOf(
                     stringResource(R.string.workspace_rename) to { controls.prompt(Prompt.RenameTab(space.id, tab)) },
@@ -111,6 +133,20 @@ internal fun TabBar(
         }
         TextButton(onClick = onNewTab) { Text(stringResource(R.string.workspace_new_tab)) }
     }
+}
+
+/** Widest a tab gets in the tab bar, its menu button excluded. */
+private val MAX_TAB_WIDTH = 220.dp
+
+/** The state of the agent of a tab, with the sidebar's colours (REQ-AGT-001); its label is read out. */
+@Composable
+private fun StateDot(state: AgentState, tag: String) {
+    val label = stateLabel(state)
+    Box(
+        Modifier.padding(end = 6.dp).size(8.dp).background(stateColor(state), CircleShape)
+            .semantics { contentDescription = label }
+            .testTag(tag)
+    )
 }
 
 /** A selectable entry with its menu, opened by the ⋮ button. */
@@ -129,15 +165,17 @@ private fun Entry(
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Only the label selects: the menu button next to it must not.
-        Text(
-            model.text,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = (if (model.bounded) Modifier.weight(1f) else Modifier)
+        Row(
+            (if (model.bounded) Modifier.weight(1f) else Modifier.widthIn(max = MAX_TAB_WIDTH))
                 .clickable(onClick = onClick)
                 .testTag(model.tag)
-                .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp)
-        )
+                .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            model.state?.let { StateDot(it, "${model.tag}-state") }
+            // Long names end with an ellipsis: an entry never grows past its share of the bar.
+            Text(model.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         Box {
             TextButton(onClick = { open = true }, modifier = Modifier.testTag("${model.tag}-menu")) { Text("⋮") }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -150,4 +188,14 @@ private fun Entry(
             }
         }
     }
+}
+
+/** The last focused pane of every tab ([focusedPanes], by tab id) and the title each tab shows (REQ-WS-001). */
+internal class TabView(val focusedPanes: MutableMap<String, String>, val title: (Space, Tab) -> TabTitle)
+
+/** Tab titles from the terminal of each tab's last focused pane, kept by the window like the selected tabs. */
+@Composable
+internal fun rememberTabView(terminals: AgentSnapshot?): TabView {
+    val focusedPanes = rememberSaveable(saver = TabSelectionSaver) { mutableStateMapOf() }
+    return TabView(focusedPanes) { s, t -> TabTitles.of(t, s.tabs.indexOf(t), focusedPanes[t.id], terminals) }
 }

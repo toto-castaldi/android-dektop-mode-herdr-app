@@ -128,7 +128,7 @@ private fun AgentEntry(row: AgentRow, onSelect: (AgentRow) -> Unit) {
 }
 
 @Composable
-private fun stateLabel(state: AgentState) = stringResource(
+internal fun stateLabel(state: AgentState) = stringResource(
     when (state) {
         AgentState.WORKING -> R.string.agent_working
         AgentState.BLOCKED -> R.string.agent_blocked
@@ -138,7 +138,7 @@ private fun stateLabel(state: AgentState) = stringResource(
 )
 
 @Composable
-private fun stateColor(state: AgentState): Color = when (state) {
+internal fun stateColor(state: AgentState): Color = when (state) {
     AgentState.WORKING -> MaterialTheme.colorScheme.primary
     AgentState.BLOCKED -> MaterialTheme.colorScheme.error
     AgentState.DONE -> MaterialTheme.colorScheme.tertiary
