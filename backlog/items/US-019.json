@@ -1,0 +1,28 @@
+{
+  "id": "US-019",
+  "title": "Messaggio bloccante quando l'app è fuori da Desktop Mode",
+  "version": "v0.2.0",
+  "epic": "EPIC-005",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-DM-004",
+    "REQ-DM-001"
+  ],
+  "design_references": [
+    "design/context",
+    "design/configuration"
+  ],
+  "description": "Come utente voglio che, se apro l'app fuori da Desktop Mode (ad esempio direttamente sullo schermo del telefono), l'app me lo dica con un messaggio invece di mostrarmi un'interfaccia che lì non si può usare.",
+  "acceptance_criteria": [
+    "Una finestra dell'app fuori da Desktop Mode (avviata sullo schermo del telefono, o passata sul telefono dopo lo scollegamento del monitor) mostra al posto dell'interfaccia solo un messaggio che spiega di usare l'app in Desktop Mode con monitor, tastiera e mouse, senza modo di proseguire.",
+    "Quando la finestra torna in Desktop Mode il messaggio scompare da solo senza riavviare l'attività, e spazi, tab, pane e collegamenti tornano come erano; il passaggio non chiude terminali sul core né ne cambia lo stato.",
+    "Il criterio usato per riconoscere Desktop Mode è registrato nel design e verificato sul Pixel 11 Pro.",
+    "Tutti i nuovi testi sono risorse in inglese (REQ-NFR-005).",
+    "Test unitari della logica che decide se mostrare il messaggio e test strumentale del messaggio.",
+    "Verificato sul Pixel 11 Pro: avvio sullo schermo del telefono senza monitor (messaggio), avvio in Desktop Mode (nessun messaggio), scollegamento e ricollegamento del monitor con un core collegato."
+  ]
+}

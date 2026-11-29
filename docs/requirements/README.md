@@ -37,6 +37,7 @@ La v0.2.0 rifinisce l'uso quotidiano emerso dal dogfooding di v0.1.0 sul Pixel 1
 - Interfaccia in inglese con risorse localizzabili, lingua bloccata sull'inglese (REQ-NFR-005).
 - Pannello laterale a sinistra con gli spazi di tutte le macchine sopra e gli agenti sotto, chiudibile, con larghezza e divisione regolabili e il comando Add machine (REQ-WS-004).
 - Barra di stato in fondo alla parte principale con macchina corrente, branch git del pane in primo piano e numero totale di agenti (REQ-WS-005).
+- Messaggio bloccante quando una finestra dell'app è fuori da Desktop Mode, ad esempio sullo schermo del telefono (REQ-DM-004).
 
 ### Out of scope for v0.2.0
 
