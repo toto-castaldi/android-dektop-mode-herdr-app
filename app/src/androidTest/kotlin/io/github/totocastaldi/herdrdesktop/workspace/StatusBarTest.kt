@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -92,9 +93,42 @@ class StatusBarTest {
         val bar = rule.onNodeWithTag(StatusBarTags.BAR).getUnclippedBoundsInRoot()
         val pane = rule.onNodeWithTag("pane-p1").getUnclippedBoundsInRoot()
         assertTrue(bar.top >= pane.bottom)
-        // The agents stay at the right end of the bar.
-        val count = rule.onNodeWithTag(StatusBarTags.AGENTS).getUnclippedBoundsInRoot()
-        assertTrue(bar.right - count.right <= 16.dp)
+        // From the left: server icon and machine, branch icon and branch, dot and agents.
+        val order = listOf(
+            StatusBarTags.MACHINE_ICON,
+            StatusBarTags.MACHINE,
+            StatusBarTags.BRANCH_ICON,
+            StatusBarTags.BRANCH,
+            StatusBarTags.AGENTS_ICON,
+            StatusBarTags.AGENTS
+        ).map { rule.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+        order.zipWithNext().forEach { (a, b) -> assertTrue(a.right <= b.left) }
+        assertTrue(order.first().left - bar.left <= 16.dp)
+        // Icons as tall as the text line at most, inside the bar.
+        order.filterIndexed { i, _ -> i % 2 == 0 }.forEach {
+            assertTrue(it.top >= bar.top && it.bottom <= bar.bottom)
+        }
+        rule.onNodeWithContentDescription(text(R.string.status_machine_icon)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(text(R.string.status_branch_icon)).assertIsDisplayed()
+        rule.onNodeWithContentDescription(text(R.string.status_agents_icon)).assertIsDisplayed()
+    }
+
+    @Test
+    fun withoutABranchItsIconLeavesNoGap() {
+        rule.setContent {
+            MaterialTheme {
+                WorkspaceContent("walle", state(cwd1 = "/tmp"), actions, WorkspaceLinks(status = StatusLink(1, reader)))
+            }
+        }
+        rule.waitUntil { asked.isNotEmpty() }
+        rule.waitForIdle()
+        rule.onNodeWithTag(StatusBarTags.BRANCH).assertDoesNotExist()
+        rule.onNodeWithTag(StatusBarTags.BRANCH_ICON).assertDoesNotExist()
+        rule.onNodeWithTag(StatusBarTags.MACHINE_ICON).assertIsDisplayed()
+        val machine = rule.onNodeWithTag(StatusBarTags.MACHINE).getUnclippedBoundsInRoot()
+        val dot = rule.onNodeWithTag(StatusBarTags.AGENTS_ICON).getUnclippedBoundsInRoot()
+        // Only the gap between two groups separates the machine from the agents' dot.
+        assertTrue(dot.left - machine.right <= 20.dp)
     }
 
     @Test
@@ -112,6 +146,7 @@ class StatusBarTest {
         rule.onNodeWithTag("tab-1").performClick()
         rule.waitUntil { asked.size == 2 }
         rule.onNodeWithTag(StatusBarTags.BRANCH).assertDoesNotExist()
+        rule.onNodeWithTag(StatusBarTags.BRANCH_ICON).assertDoesNotExist()
         assertEquals("devbox/t2" to "/tmp", asked.last())
 
         rule.onNodeWithTag("tab-0").performClick()
@@ -136,6 +171,8 @@ class StatusBarTest {
         rule.onNodeWithTag(StatusBarTags.MACHINE).assertTextEquals(text(R.string.status_machine, "jarvis"))
         rule.onNodeWithTag(StatusBarTags.AGENTS).assertTextEquals(agents(2))
         rule.onNodeWithTag(StatusBarTags.BRANCH).assertDoesNotExist()
+        rule.onNodeWithTag(StatusBarTags.BRANCH_ICON).assertDoesNotExist()
+        rule.onNodeWithTag(StatusBarTags.MACHINE_ICON).assertIsDisplayed()
         // The message takes the whole main part: no bar with the machine's name above it.
         rule.onNodeWithText("walle").assertDoesNotExist()
         assertTrue(asked.isEmpty())
