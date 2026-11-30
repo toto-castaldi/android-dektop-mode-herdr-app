@@ -1,0 +1,33 @@
+{
+  "id": "BUG-009",
+  "title": "I caratteri con AltGr (per esempio @) non arrivano al terminale con la tastiera italiana",
+  "version": "v0.2.0",
+  "epic": "EPIC-005",
+  "module": "MOD-003",
+  "type": "Bug",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-DM-002"
+  ],
+  "design_references": [
+    "design/terminal",
+    "design/test-strategy"
+  ],
+  "description": "Con la tastiera fisica a layout italiano in Desktop Mode non si riesce a scrivere nel terminale il carattere @ (AltGr+ò). Il sospetto è che riguardi tutti i caratteri prodotti con AltGr (Alt destro), come # [ ] { } €: AndroidKeys toglie Alt dal testo del tasto e l'encoder lo tratta come Alt+tasto. REQ-DM-002 chiede che tutti i tasti arrivino al terminale attivo con le sequenze attese.",
+  "found_in": "v0.2.0",
+  "steps_to_reproduce": "1. Collegare al Pixel 11 Pro in Desktop Mode una tastiera fisica con layout italiano. 2. Aprire uno spazio su una macchina con herdr-core e un pane con la shell (o 'cat -v'). 3. Premere AltGr+ò per scrivere @ e le altre combinazioni con AltGr (# [ ] { } €).",
+  "expected": "Nel terminale compaiono @ e gli altri caratteri del layout prodotti con AltGr, come nel testo che Android produce per quel tasto.",
+  "actual": "Il carattere @ non compare nel terminale (gli altri caratteri con AltGr sono da verificare).",
+  "acceptance_criteria": [
+    "Con la tastiera italiana @ e tutti i caratteri prodotti con AltGr (almeno # [ ] { } €) arrivano al programma nel pane con il focus come testo, in codifica legacy e kitty keyboard, mentre Alt sinistro + tasto resta codificato come Alt (compreso Alt+Up/Alt+Down di BUG-008).",
+    "La causa (tasto perso prima del terminale, traduzione in AndroidKeys, gestione di AltGr/Alt destro, codifica dei modificatori o invio al core) è individuata e descritta nell'outcome.",
+    "Test di regressione unitario (per esempio in AndroidKeysTest) che verifica la traduzione di AltGr+ò in @ e di altre combinazioni con AltGr; i test esistenti restano verdi.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con tastiera fisica italiana e un herdr-core reale, insieme all'utente: i caratteri con AltGr compaiono nella shell e in 'cat -v'; le scorciatoie dell'app e gli altri tasti continuano a funzionare.",
+    "design/terminal.md è aggiornato se la correzione cambia la gestione della tastiera fisica."
+  ],
+  "remarks": [
+    "Segnalato dall'utente il 2026-11-30 (tastiera con layout italiano). Le prove sul dispositivo si fanno insieme all'utente durante l'item."
+  ]
+}
