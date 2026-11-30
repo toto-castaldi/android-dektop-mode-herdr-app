@@ -1,0 +1,30 @@
+{
+  "id": "BUG-007",
+  "title": "Il test strumentale longTabNamesAreTruncated fallisce sul Pixel 11 Pro: la tab con un nome molto lungo supera 220 dp",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "Bug",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-WS-001",
+    "REQ-AGT-001"
+  ],
+  "design_references": [
+    "design/data-model",
+    "design/modules"
+  ],
+  "description": "Emerso durante la verifica di US-018: WorkspaceContentTest#longTabNamesAreTruncated (introdotto da US-016) fallisce sul Pixel 11 Pro anche con il codice di main prima di US-018 (18ae543). Va stabilito se è l'app a non limitare la larghezza della tab o il test a misurare un vincolo non coerente con il layout attuale (per esempio dopo US-017), e corretto di conseguenza.",
+  "found_in": "v0.2.0 (suite strumentale sul Pixel 11 Pro durante US-018, 2026-11-30)",
+  "steps_to_reproduce": "Con il Pixel 11 Pro collegato via adb installare la build debug e il test APK con install -r ed eseguire solo WorkspaceContentTest#longTabNamesAreTruncated con am instrument -w e il runner io.github.totocastaldi.herdrdesktop.HerdrTestRunner.",
+  "expected": "Una tab senza nome il cui agente ha un nome molto lungo termina con i puntini e non è più larga di 220 dp; la tab successiva resta visibile; il test passa.",
+  "actual": "java.lang.AssertionError senza messaggio a WorkspaceContentTest.kt:251, assertTrue(bounds.right - bounds.left <= 220.dp) sulla larghezza di tab-0 (Tests run: 1, Failures: 1).",
+  "acceptance_criteria": [
+    "La causa è individuata (larghezza della tab nell'app o vincolo del test) e scritta nell'outcome.",
+    "Una tab con un nome molto lungo termina con i puntini, non supera la larghezza massima prevista e non nasconde le tab successive.",
+    "Test di regressione: WorkspaceContentTest#longTabNamesAreTruncated passa sul Pixel 11 Pro, insieme al resto di WorkspaceContentTest.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con una tab il cui agente ha un nome molto lungo."
+  ]
+}
