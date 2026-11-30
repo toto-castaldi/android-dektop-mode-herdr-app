@@ -74,8 +74,8 @@ class WindowView(machine: MutableState<String?>, settings: MutableState<Boolean>
 
 /** The window's view; machine and settings window survive the window's saved state. */
 @Composable
-fun rememberWindowView(machineId: String?): WindowView {
-    val machine = rememberSaveable { mutableStateOf(machineId) }
+fun rememberWindowView(): WindowView {
+    val machine = rememberSaveable { mutableStateOf<String?>(null) }
     val settings = rememberSaveable { mutableStateOf(false) }
     return remember { WindowView(machine, settings) }
 }

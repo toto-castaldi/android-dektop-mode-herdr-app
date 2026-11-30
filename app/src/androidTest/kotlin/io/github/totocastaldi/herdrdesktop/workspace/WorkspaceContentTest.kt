@@ -312,34 +312,6 @@ class WorkspaceContentTest {
     }
 
     @Test
-    fun newWindowOpensOnAnotherSpaceThanTheSelectedOne() {
-        val opened = mutableListOf<String?>()
-        var select by mutableStateOf<WindowSelect?>(null)
-        rule.setContent {
-            MaterialTheme {
-                val window = WindowOptions(onNewWindow = { opened += it })
-                WorkspaceContent("walle", state, actions, WorkspaceLinks(AgentLink(select = select), window))
-            }
-        }
-        rule.onNodeWithText(text(R.string.workspace_new_window)).performClick()
-        // The side panel selects the space.
-        select = WindowSelect("m1", "sp2", null)
-        rule.onNodeWithText(text(R.string.workspace_new_window)).performClick()
-        assertEquals(listOf("sp2", "sp1"), opened)
-    }
-
-    @Test
-    fun windowOpensOnTheRequestedSpace() {
-        rule.setContent {
-            MaterialTheme {
-                WorkspaceContent("walle", state, actions, WorkspaceLinks(window = WindowOptions(initialSpace = "sp2")))
-            }
-        }
-        rule.onNodeWithText(text(R.string.workspace_terminal, "t3", "/srv")).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.workspace_new_window)).assertDoesNotExist()
-    }
-
-    @Test
     fun peekOpensOverTheCurrentTabAndClosingLeavesItAsItWas() {
         var peek by mutableStateOf<PeekRequest?>(null)
         rule.setContent {

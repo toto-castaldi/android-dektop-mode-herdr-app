@@ -139,7 +139,6 @@
     <string name="host_key_confirm_text_local">The Linux Terminal VM presents this host key. Confirm it only if it matches the one shown in the Terminal by ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub.</string>
     <string name="host_key_changed_text_local">The host key of the Linux Terminal VM does not match the confirmed one: the connection is blocked. It happens when the VM was reset; if you did it, use \"Reset host key\".</string>
     <string name="machine_open">Open</string>
-    <string name="workspace_new_window">New window</string>
     <string name="workspace_unavailable">The machine is not connected: spaces and tabs come back when the app reconnects to the core.</string>
     <string name="workspace_loading">Reading spaces and tabs from the core…</string>
     <string name="workspace_failed">Cannot read spaces and tabs from the core: %1$s</string>
