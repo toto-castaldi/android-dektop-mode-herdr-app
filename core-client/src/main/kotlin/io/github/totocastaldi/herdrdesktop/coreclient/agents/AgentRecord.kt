@@ -25,8 +25,12 @@ data class AgentRecord(
     val statusMs: Long? = null,
     val createdMs: Long? = null
 ) {
-    /** A live program that reported its status, or a worker started by another terminal (`hc run`). */
-    val isAgent: Boolean get() = live && (reported || parent != null)
+    /**
+     * A live terminal whose program reports a status now, or a worker started by another terminal (`hc run`).
+     * `reported` stays true after the reporting program exits and the core clears the status (the shell is
+     * back in the foreground), so it does not make an agent on its own.
+     */
+    val isAgent: Boolean get() = live && (status != null || parent != null)
 
     /** Last turn a person looked at, on any client; null when the label is missing (not 0). */
     val seen: Long? get() = labels[SEEN_LABEL]?.toLongOrNull()

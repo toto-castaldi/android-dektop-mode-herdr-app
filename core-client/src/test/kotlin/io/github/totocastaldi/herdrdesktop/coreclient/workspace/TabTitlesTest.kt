@@ -37,6 +37,12 @@ class TabTitlesTest {
     }
 
     @Test
+    fun `an agent that exited back to the shell shows the terminal title again`() {
+        val exited = claude.copy(status = null, title = "toto@vps: ~/herdr")
+        assertEquals(TabTitle("toto@vps: ~/herdr"), TabTitles.of(tab("t2"), 0, null, snapshot(exited)))
+    }
+
+    @Test
     fun `an agent in the active pane shows its name and its state`() {
         val title = TabTitles.of(tab("t1", "t2"), 0, "p1", snapshot(shell, claude))
         assertEquals(TabTitle("claude", AgentState.WORKING), title)

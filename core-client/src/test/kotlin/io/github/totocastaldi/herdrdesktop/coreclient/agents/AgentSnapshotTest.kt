@@ -73,6 +73,21 @@ class AgentSnapshotTest {
     }
 
     @Test
+    fun `an agent leaves when its program exits and the core clears its status, the shell staying live`() {
+        // BUG-010: the core keeps `reported` true and the terminal live once the shell is back in the foreground.
+        val s = start.on(status(11, "t1", null))
+        assertEquals(listOf("t3", "walle/t7"), s.agents.map { it.address })
+        assertTrue(s.records.getValue("t1").let { it.live && it.reported })
+
+        val cleared = AgentSnapshot.from(
+            parse(snapshot(20, terminal("t1", reported = true), terminal("t2", parent = "t1", reported = true)))
+        ).copy(spaces = setOf(AgentEventsJson.SPACE))
+        assertEquals(listOf("t2"), cleared.agents.map { it.address })
+
+        assertEquals(listOf("t1", "t3", "walle/t7"), s.on(status(12, "t1", "working")).agents.map { it.address })
+    }
+
+    @Test
     fun `missed replaces everything with its snapshot`() {
         val missed = """{"jsonrpc":"2.0","method":"missed","params":${snapshot(50, terminal("t5", status = "done"))}}"""
         val s = start.on(missed, status(40, "t5", "working"))

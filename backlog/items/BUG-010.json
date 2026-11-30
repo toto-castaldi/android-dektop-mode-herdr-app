@@ -5,7 +5,8 @@
   "epic": "EPIC-004",
   "type": "Bug",
   "priority": "P1",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "fix/BUG-010-agente-uscito-resta-nella-sidebar",
   "dependencies": [],
   "requirements": [
     "REQ-AGT-001"
@@ -24,5 +25,8 @@
     "La sidebar Agents mostra solo gli agenti che il core riporta: se il core non riporta più un agente, l'app non ne mantiene la voce in locale.",
     "L'outcome registra la causa (app o core) e, se è nel core, come viene gestita.",
     "Un test di regressione copre la rimozione della voce quando l'agente non è più riportato dal core."
-  ]
+  ],
+  "outcome": "Causa nell'app: herdr-core 0.1.22, quando l'agente esce e la shell torna in primo piano, toglie lo stato (status null) ma lascia reported vero ('ha mai riportato'), e AgentRecord.isAgent usava reported. Ora un terminale vivo è un agente solo con uno stato riportato in quel momento o con parent (worker); il core non va corretto. Regressione: AgentSnapshotTest (agente che esce con reported vero e status null), AgentsManagerTest (uscita di un agente e di un worker), TabTitlesTest (titolo della tab torna quello della shell); design integrations.md aggiornato. Verificato sul Pixel 11 Pro in Desktop Mode con la build di debug (install -r) su crilin: nuovo spazio dal tasto +, pi lanciato nel pane compare come 'Idle · pi · crilin · t7z', dopo /quit la voce sparisce, la tab torna al titolo della shell, la barra di stato passa da 3 a 2 agenti e il pane resta con la shell; hc get t7z nel pane riporta live, reported true, status null, foreground bash. La voce 'Idle · pi · crilin · t7t' ancora presente è un pi davvero in esecuzione (foreground pi). Gate passato; logcat dell'app senza chiavi né contenuto dei terminali.",
+  "changelog": "Fixed: un agente uscito, tornando alla shell, non resta più nella sidebar Agents né nel titolo della tab",
+  "closed_at": "2026-11-30"
 }
