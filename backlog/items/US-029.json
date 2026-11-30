@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "us/US-029-evidenziazione-spazio-agente-corrente",
   "dependencies": [],
   "requirements": [
     "REQ-WS-004",
