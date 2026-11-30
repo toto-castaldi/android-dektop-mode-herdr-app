@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Every address and name here is an example, not a real machine. */
 class LocalNetworkTest {
     /** Literals only: no test reaches DNS. */
     private val noDns = LocalNetwork.Resolver { host ->
@@ -26,7 +27,7 @@ class LocalNetworkTest {
     @Test
     fun `loopback, Tailscale and public addresses are not on the local network`() {
         listOf(
-            "127.0.0.1", "::1", "100.89.146.97", "100.64.0.1", "100.127.255.254", "172.15.0.1", "172.32.0.1",
+            "127.0.0.1", "::1", "100.100.1.1", "100.64.0.1", "100.127.255.254", "172.15.0.1", "172.32.0.1",
             "8.8.8.8", "192.0.2.1", "2001:db8::1"
         ).forEach { assertFalse(it, local(it)) }
     }

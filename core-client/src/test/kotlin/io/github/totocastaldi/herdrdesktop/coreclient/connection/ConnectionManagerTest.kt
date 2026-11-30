@@ -193,7 +193,7 @@ class ConnectionManagerTest {
         override fun granted() = isGranted
     }
 
-    /** The test machine moved to a LAN address, with its host key confirmed. */
+    /** The test machine moved to an example LAN address, with its host key confirmed. */
     private fun lanMachine(): Machine {
         repo.update(machine.copy(host = "172.27.0.5"))
         repo.confirmHostKey(machine.id, serverKey)

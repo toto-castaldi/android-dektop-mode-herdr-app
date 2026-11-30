@@ -49,6 +49,8 @@ class LocalNetworkPermissionTest {
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device = UiDevice.getInstance(instrumentation)
+
+    // Example LAN address; a real host is passed with the lanHost instrumentation argument.
     private val lanHost = InstrumentationRegistry.getArguments().getString("lanHost") ?: "192.168.255.254"
     private val container get() = (composeRule.activity.application as HerdrApp).container
     private var machine: Machine? = null

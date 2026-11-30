@@ -16,7 +16,7 @@
 | Elemento | Valore |
 | --- | --- |
 | Dispositivo | Pixel 11 Pro (`grizzly`), Android 17 (API 37), Desktop Mode su monitor esterno LG HDR WFHD 2560×1080 a 60 Hz via dock (alimentato), tastiera e mouse Logitech su ricevitore USB |
-| Rete | Pixel in Wi-Fi (`172.27.73.30/21`), host walle via cavo sulla stessa LAN (`172.27.72.225`); `ping` dal Pixel: RTT medio 6,3 ms (min 3,5, max 9,6) |
+| Rete | Pixel in Wi-Fi sulla LAN di casa (rete privata /21), host walle via cavo sulla stessa LAN; `ping` dal Pixel: RTT medio 6,3 ms (min 3,5, max 9,6) |
 | Core | herdr-core 0.1.20 su walle (x86_64); i programmi girano in terminali del core (`hc run --bg`) e il prototipo li raggiunge con SSH + `hc attach <t>` in una PTY |
 | Prototipo | APK esplorativo in `tmp/spike-003-prototype/` (ignorato da git, non mergiato): Compose, build `release` non debuggable, ConnectBot sshlib 2.2.23, host key fissata per impronta SHA-256, chiave Ed25519 usa-e-getta; due backend intercambiabili dietro la stessa interfaccia |
 | Finestra | ~2025×854 px, da 184×36 a 307×56 celle (font monospace di sistema, ~15 px) |

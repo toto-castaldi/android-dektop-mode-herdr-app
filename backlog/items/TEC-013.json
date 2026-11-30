@@ -5,7 +5,8 @@
   "epic": "EPIC-001",
   "type": "Task",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "task/TEC-013-togliere-indirizzi-server",
   "dependencies": [],
   "description": "Il repository è open source: negli outcome di BUG-001 e US-001 e nel report di SPIKE-003 restano indirizzi IP delle macchine di sviluppo (rete Tailscale e LAN). Vanno sostituiti dal solo nome della macchina o da una descrizione generica, senza cambiare il senso delle verifiche registrate.",
   "acceptance_criteria": [
@@ -17,5 +18,7 @@
   "remarks": [
     "Richiesta dall'utente il 2026-11-30, cambio di scope di v0.2.0 concordato con l'utente. Solo i file attuali: la storia git (commit e tag v0.1.0) resta com'è, per scelta dell'utente.",
     "La CLI non ha un comando per cambiare l'outcome di un item Done (edit non lo prevede): l'item deve trovare il modo previsto dal processo (per esempio reopen e done con outcome corretto, verificando che la data di completamento non cambi, oppure un'estensione della CLI) e, se serve, proporlo all'utente prima di farlo."
-  ]
+  ],
+  "outcome": "Tolti dai file attuali del repository gli indirizzi e le impronte di macchine reali; storia git non riscritta. Outcome di BUG-001, US-001 e SPIKE-002 corretti con backlog edit --outcome (template 4.7.0) in un commit a parte: IP e porte di walle (LAN e Tailscale) e IP della VM sostituiti dal nome della macchina o da una descrizione generica (walle sulla LAN, walle via Tailscale, IP privato della VM su avf_tap_fixed); stato, versione v0.1.0 e data 2026-11-26 invariati (verificato con backlog show e sul diff, che tocca solo outcome). docs/spikes/SPIKE-003: rete descritta come Pixel in Wi-Fi e walle via cavo sulla stessa LAN privata /21, senza IP. docs/spikes/SPIKE-002: tolti IP della VM, della rete avf_tap_fixed e di Android e l'impronta SHA256 della host key pixel-vm, conclusioni invariate. Test: in LocalNetworkTest l'indirizzo Tailscale di una macchina è sostituito dall'esempio 100.100.1.1; gli altri indirizzi nei test (LocalNetworkTest, ConnectionManagerTest, LocalNetworkPermissionTest, LocalMachineTest, MachineRepositoryTest) sono esempi, segnalati con un commento dove serviva; l'impronta di HostKeyPolicyTest è calcolata dai byte 01 02 03 (commento già presente). git grep di IPv4 privati (10/8, 172.16/12, 192.168/16, 100.64/10) e di SHA256:… sul repository: restano solo questi esempi e il range generico 100.64.0.0/10 in SPIKE-003; l'export del backlog non contiene più IP di macchine reali. Quality gate completo verde (ktlintCheck, detekt, lintDebug, compileDebugKotlin, testDebugUnitTest con LocalNetworkTest 4/4, assembleDebug); backlog check ok. Pixel e herdr-core non necessari (nessun comportamento dell'app cambiato), connectedDebugAndroidTest non eseguito.",
+  "closed_at": "2026-11-30"
 }
