@@ -1,5 +1,6 @@
 package io.github.totocastaldi.herdrdesktop.agents
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -78,6 +82,14 @@ object AgentRows {
         val target = stepFrom(keys, current, step) ?: return null
         return rows[keys.indexOf(target)]
     }
+
+    /**
+     * The agent the panel highlights (REQ-WS-004): [current], the terminal the keyboard is in on the window's
+     * screen (the one in peek, otherwise the focused pane's), when it is a listed agent; null otherwise, as for a
+     * shell.
+     */
+    fun highlighted(rows: List<AgentRow>, current: AgentKey?): AgentKey? =
+        current?.takeIf { key -> rows.any { it.agent.machineId == key.machineId && it.agent.address == key.address } }
 }
 
 /** The sidebar's rows, kept up to date with the agents and the workspaces of every machine. */
@@ -109,19 +121,26 @@ fun selectAgent(row: AgentRow, onOpen: (PaneFocus) -> Unit, onPeek: (PeekRequest
 @Composable
 fun AgentSidebar(
     container: AppContainer,
+    current: AgentKey?,
     onOpen: (PaneFocus) -> Unit,
     onPeek: (PeekRequest) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    AgentSidebarContent(rememberAgentRows(container), modifier) { selectAgent(it, onOpen, onPeek) }
+    val rows = rememberAgentRows(container)
+    AgentSidebarContent(rows, modifier, AgentRows.highlighted(rows, current)) { selectAgent(it, onOpen, onPeek) }
 }
 
 /**
  * The Agents section of the side panel (REQ-WS-004): each row shows the agent's state, name, machine and how
- * long the state has lasted, refreshed while shown.
+ * long the state has lasted, refreshed while shown; the [highlighted] agent's row is marked as selected.
  */
 @Composable
-fun AgentSidebarContent(rows: List<AgentRow>, modifier: Modifier = Modifier, onSelect: (AgentRow) -> Unit) {
+fun AgentSidebarContent(
+    rows: List<AgentRow>,
+    modifier: Modifier = Modifier,
+    highlighted: AgentKey? = null,
+    onSelect: (AgentRow) -> Unit
+) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val next = rows.minOfOrNull { Elapsed.refreshMillis(Elapsed.between(it.agent.since, now)) }
     LaunchedEffect(now, next != null) {
@@ -142,7 +161,8 @@ fun AgentSidebarContent(rows: List<AgentRow>, modifier: Modifier = Modifier, onS
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(rows, key = { "${it.agent.machineId}/${it.agent.address}" }) { row ->
-                    AgentEntry(row, Elapsed.between(row.agent.since, now), onSelect)
+                    val selected = highlighted == AgentKey(row.agent.machineId, row.agent.address)
+                    AgentEntry(row, selected, Elapsed.between(row.agent.since, now), onSelect)
                 }
             }
         }
@@ -150,13 +170,18 @@ fun AgentSidebarContent(rows: List<AgentRow>, modifier: Modifier = Modifier, onS
 }
 
 @Composable
-private fun AgentEntry(row: AgentRow, elapsed: Elapsed?, onSelect: (AgentRow) -> Unit) {
+private fun AgentEntry(row: AgentRow, selected: Boolean, elapsed: Elapsed?, onSelect: (AgentRow) -> Unit) {
     val agent = row.agent
     val indent = if (agent.parent != null) 12.dp else 0.dp
+    val colors = MaterialTheme.colorScheme
+    // The same background as the space shown in the Spaces section; the keyboard focus keeps its own indication.
+    val background = if (selected) colors.secondaryContainer else Color.Transparent
     Column(
         Modifier.fillMaxWidth()
+            .background(background, RoundedCornerShape(6.dp))
+            .semantics { this.selected = selected }
             .clickable { onSelect(row) }
-            .padding(start = indent, top = 2.dp, bottom = 2.dp)
+            .padding(start = 4.dp + indent, top = 2.dp, bottom = 2.dp, end = 4.dp)
             .testTag("agent-${agent.machineId}-${agent.address}")
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
