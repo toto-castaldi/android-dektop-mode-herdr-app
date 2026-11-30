@@ -1,6 +1,7 @@
 package io.github.totocastaldi.herdrdesktop.workspace
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -82,23 +83,24 @@ internal fun StatusBar(machineName: String, foreground: Pair<String, String>?, l
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.testTag(StatusBarTags.MACHINE)
         )
-        branch?.let {
-            Text(
-                stringResource(R.string.status_branch, it),
-                style = style,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).testTag(StatusBarTags.BRANCH)
-            )
+        // The branch takes the free width, so that the agents stay at the right end.
+        Box(Modifier.weight(1f)) {
+            branch?.let {
+                Text(
+                    stringResource(R.string.status_branch, it),
+                    style = style,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag(StatusBarTags.BRANCH)
+                )
+            }
         }
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-            Text(
-                pluralStringResource(R.plurals.status_agents, link.agents, link.agents),
-                style = style,
-                maxLines = 1,
-                modifier = Modifier.testTag(StatusBarTags.AGENTS)
-            )
-        }
+        Text(
+            pluralStringResource(R.plurals.status_agents, link.agents, link.agents),
+            style = style,
+            maxLines = 1,
+            modifier = Modifier.testTag(StatusBarTags.AGENTS)
+        )
     }
 }
 

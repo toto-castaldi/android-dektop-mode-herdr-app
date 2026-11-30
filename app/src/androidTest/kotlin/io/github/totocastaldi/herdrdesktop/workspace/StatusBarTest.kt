@@ -11,6 +11,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.totocastaldi.herdrdesktop.R
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Axis
@@ -90,6 +91,9 @@ class StatusBarTest {
         val bar = rule.onNodeWithTag(StatusBarTags.BAR).getUnclippedBoundsInRoot()
         val pane = rule.onNodeWithTag("pane-p1").getUnclippedBoundsInRoot()
         assertTrue(bar.top >= pane.bottom)
+        // The agents stay at the right end of the bar.
+        val count = rule.onNodeWithTag(StatusBarTags.AGENTS).getUnclippedBoundsInRoot()
+        assertTrue(bar.right - count.right <= 16.dp)
     }
 
     @Test
