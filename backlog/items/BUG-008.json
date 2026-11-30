@@ -6,7 +6,8 @@
   "module": "MOD-003",
   "type": "Bug",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Dropped",
+  "branch": "fix/BUG-008-alt-up-alt-down-nel-terminale",
   "dependencies": [],
   "requirements": [
     "REQ-DM-002"
@@ -29,5 +30,7 @@
   ],
   "remarks": [
     "Segnalato dall'utente il 2026-11-30: con Alt+Up e Alt+Down si aspetta di spostarsi tra un agente e l'altro, come nell'app desktop Herdr. Requisito REQ-DM-002 confermato: Alt+frecce restano al terminale, non diventano scorciatoie dell'app."
-  ]
+  ],
+  "outcome": "Nessun difetto: sul Pixel 11 Pro in Desktop Mode, con la tastiera fisica e con tasti iniettati, Alt+Up e Alt+Down arrivano al pane con il focus (log dei tasti in TerminalView) e il programma riceve ESC [ 1 ; 3 A e ESC [ 1 ; 3 B (cat -v su un herdr-core remoto). Il comportamento atteso dall'utente è quello dell'app desktop Herdr, dove Alt+Up/Alt+Down sono scorciatoie dell'app per passare all'agente precedente o successivo, non tasti del terminale: diventa una User Story con la modifica di REQ-DM-002, decisa dall'utente il 2026-11-30.",
+  "closed_at": "2026-11-30"
 }
