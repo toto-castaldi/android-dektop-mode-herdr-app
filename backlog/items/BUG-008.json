@@ -6,7 +6,8 @@
   "module": "MOD-003",
   "type": "Bug",
   "priority": "P2",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "fix/BUG-008-alt-up-alt-down-nel-terminale",
   "dependencies": [],
   "requirements": [
     "REQ-DM-002"
