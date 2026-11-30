@@ -54,6 +54,8 @@ import io.github.totocastaldi.herdrdesktop.panel.SpacesCallbacks
 import io.github.totocastaldi.herdrdesktop.panel.SpacesSection
 import io.github.totocastaldi.herdrdesktop.panel.createSpaceOn
 import io.github.totocastaldi.herdrdesktop.panel.rememberSpaceGroups
+import io.github.totocastaldi.herdrdesktop.settings.SettingsDialog
+import io.github.totocastaldi.herdrdesktop.settings.SettingsSection
 import io.github.totocastaldi.herdrdesktop.workspace.AgentRequests
 import io.github.totocastaldi.herdrdesktop.workspace.ScreenReports
 import io.github.totocastaldi.herdrdesktop.workspace.WindowOptions
@@ -170,21 +172,26 @@ class MainActivity : ComponentActivity() {
         ) { Shown(container, target, view, keyboard.link) }
         Box(Modifier.fillMaxSize().shortcuts(keyboard)) {
             PanelFrame(PanelControl(keyboard.sidebar, keyboard::showSidebar, layout), {
-                view.showMachines = true
+                view.showSettings = true
             }, slots)
         }
+        if (view.showSettings) Settings(container, view)
         keyboard.Overlays()
         // Runtime permissions need an activity: asked here for the machines waiting for it.
         val statuses by container.connections.statuses.collectAsState()
         LocalNetworkPermissionRequest(statuses, container.connections)
     }
 
-    /** At the right of the panel: the open machine's selected space, or the machines' configuration. */
+    /**
+     * At the right of the panel: the open machine's selected space, or the machines' configuration while no
+     * machine is open. The settings window does not replace it, so tabs and terminals stay as they were.
+     */
     @Composable
     private fun Shown(container: AppContainer, target: WindowTarget, view: WindowView, keyboard: KeyboardLink) {
         val open = view.openMachine
-        if (open == null || view.showMachines) {
-            MachinesScreen(container, onOpen = view::show)
+        if (open == null) {
+            // One configuration at a time: the settings window, open over it, has the same one.
+            if (!view.showSettings) MachinesScreen(container, onOpen = view::show)
             return
         }
         val window = WindowOptions(
@@ -246,5 +253,19 @@ class MainActivity : ComponentActivity() {
             .putExtra(WindowTarget.EXTRA_MACHINE, target.machineId)
             .putExtra(WindowTarget.EXTRA_SPACE, target.spaceId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+    }
+}
+
+/**
+ * The settings window over this window (REQ-WS-004); Open on a machine closes it and shows that machine. The
+ * section is not saved: the settings window opens on the first one.
+ */
+@Composable
+private fun Settings(container: AppContainer, view: WindowView) {
+    var section by remember { mutableStateOf(SettingsSection.MACHINES) }
+    SettingsDialog(section, { section = it }, onClose = { view.showSettings = false }) {
+        when (it) {
+            SettingsSection.MACHINES -> MachinesScreen(container, onOpen = view::show)
+        }
     }
 }

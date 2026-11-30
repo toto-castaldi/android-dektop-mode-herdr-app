@@ -111,7 +111,7 @@ class PanelTest {
             MaterialTheme {
                 PanelFrame(
                     PanelControl(open, { open = it }, layout),
-                    onAddMachine = { calls += "addMachine" },
+                    onSettings = { calls += "settings" },
                     PanelSlots(
                         spaces = { Text("spaces-slot") },
                         agents = { Text("agents-slot") }
@@ -183,12 +183,12 @@ class PanelTest {
     }
 
     @Test
-    fun addMachineOpensTheMachinesConfiguration() {
+    fun settingsAtTheBottomOpensTheSettings() {
         showFrame()
-        rule.onNodeWithTag(PanelTags.ADD_MACHINE).assertTextEquals(text(R.string.panel_add_machine))
-        rule.onNodeWithTag(PanelTags.ADD_MACHINE).performClick()
-        assertEquals(listOf("addMachine"), calls)
-        rule.onNodeWithText("Settings").assertDoesNotExist()
+        rule.onNodeWithTag(PanelTags.SETTINGS).assertTextEquals(text(R.string.panel_settings))
+        rule.onNodeWithText("+ Add machine").assertDoesNotExist()
+        rule.onNodeWithTag(PanelTags.SETTINGS).performClick()
+        assertEquals(listOf("settings"), calls)
     }
 
     private fun showSpaces(selected: SpaceSelection? = null) {

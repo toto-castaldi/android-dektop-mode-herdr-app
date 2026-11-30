@@ -6,14 +6,17 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,6 +36,7 @@ import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -46,7 +50,7 @@ object PanelTags {
     const val OPEN = "panel-open"
     const val EDGE = "panel-edge"
     const val DIVIDER = "panel-divider"
-    const val ADD_MACHINE = "panel-add-machine"
+    const val SETTINGS = "panel-settings"
     const val SPACES = "panel-spaces"
 }
 
@@ -65,14 +69,14 @@ class PanelSlots(
 
 /**
  * The side panel at the left of the window (REQ-WS-004): Spaces above Agents with a draggable divider,
- * the Add machine command at the bottom, an icon that closes it and a draggable right edge. Closed, only the
+ * the Settings command at the bottom, an icon that closes it and a draggable right edge. Closed, only the
  * icon that opens it again is left, and the content takes the rest of the width.
  */
 @Composable
-fun PanelFrame(control: PanelControl, onAddMachine: () -> Unit, slots: PanelSlots) {
+fun PanelFrame(control: PanelControl, onSettings: () -> Unit, slots: PanelSlots) {
     Row(Modifier.fillMaxSize()) {
         if (control.open) {
-            OpenPanel(control, onAddMachine, slots)
+            OpenPanel(control, onSettings, slots)
         } else {
             val label = stringResource(R.string.panel_show)
             Surface(Modifier.fillMaxHeight()) {
@@ -90,7 +94,7 @@ fun PanelFrame(control: PanelControl, onAddMachine: () -> Unit, slots: PanelSlot
 }
 
 @Composable
-private fun OpenPanel(control: PanelControl, onAddMachine: () -> Unit, slots: PanelSlots) {
+private fun OpenPanel(control: PanelControl, onSettings: () -> Unit, slots: PanelSlots) {
     var layout by control.layout
     val density = LocalDensity.current.density
     var sectionsHeight by remember { mutableFloatStateOf(0f) }
@@ -124,9 +128,13 @@ private fun OpenPanel(control: PanelControl, onAddMachine: () -> Unit, slots: Pa
             }
             HorizontalDivider()
             TextButton(
-                onClick = onAddMachine,
-                modifier = Modifier.fillMaxWidth().padding(4.dp).testTag(PanelTags.ADD_MACHINE)
-            ) { Text(stringResource(R.string.panel_add_machine)) }
+                onClick = onSettings,
+                modifier = Modifier.fillMaxWidth().padding(4.dp).testTag(PanelTags.SETTINGS)
+            ) {
+                Icon(painterResource(R.drawable.ic_settings), contentDescription = null, Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.panel_settings))
+            }
         }
     }
     Box(

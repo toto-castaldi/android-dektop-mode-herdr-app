@@ -15,12 +15,13 @@ import io.github.totocastaldi.herdrdesktop.panel.SpaceSelection
 
 /**
  * What one window shows next to its side panel (REQ-WS-004): the machine open in it ([openMachine], null for
- * none), the machines' configuration in its place ([showMachines], + Add machine) and the requests of the
- * panel and of the agents' commands for the open machine's screen.
+ * none, then the machines' configuration takes its place), whether the settings window is open over it
+ * ([showSettings], the panel's Settings command) and the requests of the panel and of the agents' commands for
+ * the open machine's screen.
  */
-class WindowView(machine: MutableState<String?>, machines: MutableState<Boolean>) {
+class WindowView(machine: MutableState<String?>, settings: MutableState<Boolean>) {
     var openMachine by machine
-    var showMachines by machines
+    var showSettings by settings
 
     /** The space the open machine's screen shows, as it reports it. */
     var shownSpace by mutableStateOf<String?>(null)
@@ -31,15 +32,15 @@ class WindowView(machine: MutableState<String?>, machines: MutableState<Boolean>
     /** The agent the keyboard is in on the open machine's screen, as it reports it; the agent shortcuts start there. */
     var current by mutableStateOf<AgentKey?>(null)
 
-    /** The agent to start from: none while the machines' configuration is shown. */
+    /** The agent to start from: none while the settings window is open. */
     val currentAgent: AgentKey?
-        get() = current.takeIf { !showMachines && it?.machineId == openMachine }
+        get() = current.takeIf { !showSettings && it?.machineId == openMachine }
 
     /** The space highlighted in the panel: the one shown, while a machine's screen is shown. */
     val selected: SpaceSelection?
         get() {
             val open = openMachine
-            return if (open != null && !showMachines) shownSpace?.let { SpaceSelection(open, it) } else null
+            return if (open != null) shownSpace?.let { SpaceSelection(open, it) } else null
         }
 
     /** Brings an agent's pane to the front, on its machine. */
@@ -62,17 +63,17 @@ class WindowView(machine: MutableState<String?>, machines: MutableState<Boolean>
         select = WindowSelect(selection.machineId, selection.spaceId, null)
     }
 
-    /** Shows machine [machineId] in place of whatever the window showed. */
+    /** Shows machine [machineId] in place of whatever the window showed, closing the settings window. */
     fun show(machineId: String) {
         openMachine = machineId
-        showMachines = false
+        showSettings = false
     }
 }
 
-/** The window's view; machine and configuration survive the window's saved state. */
+/** The window's view; machine and settings window survive the window's saved state. */
 @Composable
 fun rememberWindowView(machineId: String?): WindowView {
     val machine = rememberSaveable { mutableStateOf(machineId) }
-    val machines = rememberSaveable { mutableStateOf(false) }
-    return remember { WindowView(machine, machines) }
+    val settings = rememberSaveable { mutableStateOf(false) }
+    return remember { WindowView(machine, settings) }
 }
