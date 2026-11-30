@@ -4,6 +4,7 @@ import android.app.ActivityOptions
 import android.content.Intent
 import android.os.SystemClock
 import android.view.KeyEvent
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
@@ -76,6 +77,9 @@ class WorkspaceE2ETest {
     private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as HerdrApp
     private val container get() = app.container
     private var scenario: ActivityScenario<MainActivity>? = null
+
+    /** The close confirmation option as the user left it: the test sets it and puts it back (US-031). */
+    private val confirmClose = container.closeConfirmation.enabled.value
     private var machine: Machine? = null
     private val spaces = E2eSpaces()
 
@@ -85,6 +89,7 @@ class WorkspaceE2ETest {
 
     @After
     fun cleanUp() {
+        container.closeConfirmation.set(confirmClose)
         machine?.takeUnless { keep }?.let { m ->
             container.connections.sessions.value[m.id]?.let { rpc ->
                 runBlocking { spaces.cleanUp(rpc) }
@@ -143,10 +148,10 @@ class WorkspaceE2ETest {
         awaitWorkspace(target) { it.spaces[1].name == "Progetto" }
         step()
 
-        // Closing a tab ends its terminal on the core.
+        // Closing a tab ends its terminal on the core: without the confirmation option, at once (US-031).
+        container.closeConfirmation.set(false)
         rule.onNodeWithTag(spaceTag(checkNotNull(machine).id, 1)).performClick()
         menu("tab-0-menu", R.string.workspace_close)
-        rule.onAllNodesWithText(text(R.string.workspace_close)).onLast().performClick()
         awaitWorkspace(target) { it.spaces[1].tabs.size == 1 }
         rule.waitUntil(TIMEOUT_MILLIS) { secondTerminal !in terminals(target) }
         assertTrue(firstTerminal in terminals(target))
@@ -161,8 +166,10 @@ class WorkspaceE2ETest {
         rule.onNodeWithText("Progetto").assertExists()
         step()
 
-        // Closing a space ends the terminals of its tabs.
+        // Closing a space ends the terminals of its tabs: with the confirmation option, after the dialog.
+        container.closeConfirmation.set(true)
         menu("${spaceTag(checkNotNull(machine).id, 1)}-menu", R.string.workspace_close)
+        rule.onNodeWithText(text(R.string.workspace_close_space_text)).assertIsDisplayed()
         rule.onAllNodesWithText(text(R.string.workspace_close)).onLast().performClick()
         awaitWorkspace(target) { it.spaces.size == 1 }
         rule.waitUntil(TIMEOUT_MILLIS) { firstTerminal !in terminals(target) }

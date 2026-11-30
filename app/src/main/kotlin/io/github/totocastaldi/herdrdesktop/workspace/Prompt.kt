@@ -5,6 +5,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +28,29 @@ internal sealed interface Prompt {
     data class ClosePane(val spaceId: String, val tabId: String, val paneId: String, val label: String) : Prompt
 }
 
+/**
+ * Whether closing a space, a tab or a pane asks for confirmation first (the option of the General section of the
+ * settings, REQ-WS-001); off when nothing provides it, as in the app until the user enables it.
+ */
+val LocalConfirmClose = compositionLocalOf { false }
+
+/** What closing [this] does on the core, or null if it is not a close. */
+internal fun Prompt.closeAction(actions: WorkspaceActions): (() -> Unit)? = when (this) {
+    is Prompt.CloseSpace -> { -> actions.closeSpace(space.id) }
+    is Prompt.CloseTab -> { -> actions.closeTab(spaceId, tab.id) }
+    is Prompt.ClosePane -> { -> actions.closePane(spaceId, tabId, paneId) }
+    is Prompt.RenameSpace, is Prompt.RenameTab -> null
+}
+
+/**
+ * Asks [prompt]: with [confirm] off a close runs at once, with the same effect on the core as a confirmed one;
+ * every other prompt, and every close with [confirm] on, is [show]n as a dialog.
+ */
+internal fun askOrClose(prompt: Prompt, confirm: Boolean, actions: WorkspaceActions, show: (Prompt) -> Unit) {
+    val close = if (confirm) null else prompt.closeAction(actions)
+    if (close != null) close() else show(prompt)
+}
+
 @Composable
 internal fun PromptDialog(prompt: Prompt, actions: WorkspaceActions, dismiss: () -> Unit) {
     when (prompt) {
@@ -41,20 +65,23 @@ internal fun PromptDialog(prompt: Prompt, actions: WorkspaceActions, dismiss: ()
         is Prompt.CloseSpace -> ConfirmDialog(
             stringResource(R.string.workspace_close_space_title, prompt.label),
             stringResource(R.string.workspace_close_space_text),
-            dismiss
-        ) { actions.closeSpace(prompt.space.id) }
+            dismiss,
+            prompt.closeAction(actions)
+        )
 
         is Prompt.CloseTab -> ConfirmDialog(
             stringResource(R.string.workspace_close_tab_title, prompt.label),
             stringResource(R.string.workspace_close_tab_text),
-            dismiss
-        ) { actions.closeTab(prompt.spaceId, prompt.tab.id) }
+            dismiss,
+            prompt.closeAction(actions)
+        )
 
         is Prompt.ClosePane -> ConfirmDialog(
             stringResource(R.string.pane_close_title, prompt.label),
             stringResource(R.string.pane_close_text),
-            dismiss
-        ) { actions.closePane(prompt.spaceId, prompt.tabId, prompt.paneId) }
+            dismiss,
+            prompt.closeAction(actions)
+        )
     }
 }
 
@@ -84,14 +111,14 @@ private fun RenameDialog(current: String, dismiss: () -> Unit, onRename: (String
 }
 
 @Composable
-private fun ConfirmDialog(title: String, text: String, dismiss: () -> Unit, onConfirm: () -> Unit) {
+private fun ConfirmDialog(title: String, text: String, dismiss: () -> Unit, onConfirm: (() -> Unit)?) {
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = {
             TextButton(onClick = {
-                onConfirm()
+                onConfirm?.invoke()
                 dismiss()
             }) { Text(stringResource(R.string.workspace_close)) }
         },

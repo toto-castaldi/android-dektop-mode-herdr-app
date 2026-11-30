@@ -303,7 +303,8 @@ private fun ReadyContent(
     val onScreen = tab?.terminals.orEmpty().toSet() + listOfNotNull(peek?.address)
     LaunchedEffect(onScreen) { agents.onShown(onScreen) }
     ReportKeyboardTerminal(peek, tab, tabs, agents.reports)
-    val controls = Controls(actions) { prompt = it }
+    val confirm = LocalConfirmClose.current
+    val controls = Controls(actions) { askOrClose(it, confirm, actions) { p -> prompt = p } }
     val spaceLabel = { index: Int, s: Space -> WorkspaceNames.displayName(s, state::cwdOf) ?: "${index + 1}" }
     val current = SpaceRef(space, tab, state, tabs)
     val keys = KeyTarget(current, controls, spaceLabel, onSelectSpace) { s, t -> selectedTabs[s] = t }

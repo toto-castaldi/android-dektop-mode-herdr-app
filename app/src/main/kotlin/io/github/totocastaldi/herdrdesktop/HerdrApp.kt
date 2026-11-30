@@ -21,6 +21,8 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceManager
 import io.github.totocastaldi.herdrdesktop.machines.AndroidLocalNetworkAccess
 import io.github.totocastaldi.herdrdesktop.machines.LinuxTerminal
 import io.github.totocastaldi.herdrdesktop.machines.MachinePrefs
+import io.github.totocastaldi.herdrdesktop.settings.CloseConfirmation
+import io.github.totocastaldi.herdrdesktop.settings.GeneralPrefs
 import io.github.totocastaldi.herdrdesktop.terminal.FrameObserver
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -48,6 +50,9 @@ class AppContainer(app: Application) {
         option = MachinePrefs(app)
     ).also { it.ensureLocal(app.getString(R.string.local_machine_name)) }
     val linuxTerminal = LinuxTerminal(app)
+
+    /** Whether closing spaces, tabs and panes asks for confirmation (General section of the settings). */
+    val closeConfirmation = CloseConfirmation(GeneralPrefs(app))
     val localNetwork = AndroidLocalNetworkAccess(app)
     private val ssh = SshlibTransport(keys, secrets)
     val connections = ConnectionManager(
