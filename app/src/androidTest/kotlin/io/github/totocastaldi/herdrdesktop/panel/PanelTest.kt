@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -42,6 +43,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.machine.Machine
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.MachineAuth
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Axis
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Space
+import io.github.totocastaldi.herdrdesktop.workspace.LocalConfirmClose
 import io.github.totocastaldi.herdrdesktop.workspace.WorkspaceActions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -198,18 +200,20 @@ class PanelTest {
         assertEquals(listOf("settings"), calls)
     }
 
-    private fun showSpaces(selected: SpaceSelection? = null) {
+    private fun showSpaces(selected: SpaceSelection? = null, confirm: Boolean = false) {
         rule.setContent {
             MaterialTheme {
-                SpacesSection(
-                    groups,
-                    selected,
-                    SpacesCallbacks(
-                        onSelect = { calls += "select ${it.machineId} ${it.spaceId}" },
-                        onCreate = { calls += "create $it" },
-                        actionsOf = ::actions
+                CompositionLocalProvider(LocalConfirmClose provides confirm) {
+                    SpacesSection(
+                        groups,
+                        selected,
+                        SpacesCallbacks(
+                            onSelect = { calls += "select ${it.machineId} ${it.spaceId}" },
+                            onCreate = { calls += "create $it" },
+                            actionsOf = ::actions
+                        )
                     )
-                )
+                }
             }
         }
     }
@@ -269,9 +273,23 @@ class PanelTest {
         rule.onNodeWithText(text(R.string.workspace_move_up)).performClick()
         rule.onNodeWithTag("${spaceTag("m1", 0)}-menu").performClick()
         rule.onNodeWithText(text(R.string.workspace_close)).performClick()
-        rule.onNodeWithText(text(R.string.workspace_close_space_title, "herdr")).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.workspace_close)).performClick()
+        // Without the confirmation option (the default) the space closes at once (US-031).
+        rule.onNodeWithText(text(R.string.workspace_close_space_title, "herdr")).assertDoesNotExist()
         assertEquals(listOf("m2 renameSpace x1 Portatile", "m1 moveSpace sp2 0", "m1 closeSpace sp1"), calls)
+    }
+
+    @Test
+    fun withTheConfirmationOptionClosingASpaceAsksFirst() {
+        showSpaces(confirm = true)
+        rule.onNodeWithTag("${spaceTag("m1", 0)}-menu").performClick()
+        rule.onNodeWithText(text(R.string.workspace_close)).performClick()
+        rule.onNodeWithText(text(R.string.workspace_close_space_title, "herdr")).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.cancel)).performClick()
+        assertEquals(emptyList<String>(), calls)
+        rule.onNodeWithTag("${spaceTag("m1", 0)}-menu").performClick()
+        rule.onNodeWithText(text(R.string.workspace_close)).performClick()
+        rule.onNodeWithText(text(R.string.workspace_close)).performClick()
+        assertEquals(listOf("m1 closeSpace sp1"), calls)
     }
 
     @Test

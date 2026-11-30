@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -54,9 +55,11 @@ import io.github.totocastaldi.herdrdesktop.panel.SpacesCallbacks
 import io.github.totocastaldi.herdrdesktop.panel.SpacesSection
 import io.github.totocastaldi.herdrdesktop.panel.createSpaceOn
 import io.github.totocastaldi.herdrdesktop.panel.rememberSpaceGroups
+import io.github.totocastaldi.herdrdesktop.settings.GeneralScreen
 import io.github.totocastaldi.herdrdesktop.settings.SettingsDialog
 import io.github.totocastaldi.herdrdesktop.settings.SettingsSection
 import io.github.totocastaldi.herdrdesktop.workspace.AgentRequests
+import io.github.totocastaldi.herdrdesktop.workspace.LocalConfirmClose
 import io.github.totocastaldi.herdrdesktop.workspace.NewSpaceTarget
 import io.github.totocastaldi.herdrdesktop.workspace.NoSpaceContent
 import io.github.totocastaldi.herdrdesktop.workspace.ScreenReports
@@ -123,7 +126,10 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 // Test tags as resource ids, so that UiAutomator finds them in the instrumented tests.
                 Box(Modifier.semantics { testTagsAsResourceId = true }) {
-                    DesktopModeGate(desktop) { Content(container) }
+                    val confirmClose by container.closeConfirmation.enabled.collectAsState()
+                    CompositionLocalProvider(LocalConfirmClose provides confirmClose) {
+                        DesktopModeGate(desktop) { Content(container) }
+                    }
                 }
             }
         }
@@ -313,6 +319,7 @@ private fun Settings(container: AppContainer, view: WindowView) {
     SettingsDialog(section, { section = it }, onClose = { view.showSettings = false }) {
         when (it) {
             SettingsSection.MACHINES -> MachinesScreen(container, onOpen = view::show)
+            SettingsSection.GENERAL -> GeneralScreen(container.closeConfirmation)
         }
     }
 }

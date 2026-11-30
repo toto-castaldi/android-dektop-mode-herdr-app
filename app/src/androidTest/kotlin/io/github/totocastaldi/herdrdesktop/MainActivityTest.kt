@@ -29,6 +29,8 @@ import io.github.totocastaldi.herdrdesktop.machines.machineDotTag
 import io.github.totocastaldi.herdrdesktop.machines.machineRowTag
 import io.github.totocastaldi.herdrdesktop.machines.machineStatusTag
 import io.github.totocastaldi.herdrdesktop.panel.PanelTags
+import io.github.totocastaldi.herdrdesktop.settings.CONFIRM_CLOSE_TAG
+import io.github.totocastaldi.herdrdesktop.settings.GeneralPrefs
 import io.github.totocastaldi.herdrdesktop.settings.SettingsSection
 import io.github.totocastaldi.herdrdesktop.settings.SettingsTags
 import io.github.totocastaldi.herdrdesktop.workspace.NO_SPACE_MESSAGE_TAG
@@ -62,6 +64,32 @@ class MainActivityTest {
 
     private val localRow get() = hasText(text(R.string.local_machine_name)) and
         hasAnyAncestor(hasTestTag(machineRowTag(LocalMachine.ID)))
+
+    /** The General section's option (US-031): off by default here, saved at once and put back afterwards. */
+    @Test
+    fun theCloseConfirmationOptionIsInGeneralAndIsRemembered() {
+        val before = container.closeConfirmation.enabled.value
+        composeRule.runOnUiThread { container.closeConfirmation.set(false) }
+        try {
+            composeRule.onNodeWithTag(PanelTags.SETTINGS).performClick()
+            composeRule.onNodeWithTag(SettingsSection.GENERAL.tag).performClick()
+            composeRule.onNodeWithTag(SettingsSection.GENERAL.tag).assertIsSelected()
+            composeRule.onNodeWithText(text(R.string.confirm_close)).assertIsDisplayed()
+            composeRule.onNodeWithTag(CONFIRM_CLOSE_TAG).assertIsOff()
+
+            composeRule.onNodeWithTag(CONFIRM_CLOSE_TAG).performClick()
+            composeRule.onNodeWithTag(CONFIRM_CLOSE_TAG).assertIsOn()
+            assertTrue(container.closeConfirmation.enabled.value)
+            assertTrue(GeneralPrefs(composeRule.activity).load())
+
+            composeRule.onNodeWithTag(CONFIRM_CLOSE_TAG).performClick()
+            composeRule.onNodeWithTag(CONFIRM_CLOSE_TAG).assertIsOff()
+            assertFalse(container.closeConfirmation.enabled.value)
+            assertFalse(GeneralPrefs(composeRule.activity).load())
+        } finally {
+            composeRule.runOnUiThread { container.closeConfirmation.set(before) }
+        }
+    }
 
     @Test
     fun withoutThisDeviceTheMessageIsShownToo() = withThisDevice(false) {

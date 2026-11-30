@@ -4,6 +4,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -127,8 +128,10 @@ class WorkspaceContentTest {
 
     private fun text(id: Int, vararg args: Any) = rule.activity.getString(id, *args)
 
-    private fun show(s: WorkspaceState = state) = rule.setContent {
-        MaterialTheme { WorkspaceContent("walle", s, actions) }
+    private fun show(s: WorkspaceState = state, confirm: Boolean = false) = rule.setContent {
+        MaterialTheme {
+            CompositionLocalProvider(LocalConfirmClose provides confirm) { WorkspaceContent("walle", s, actions) }
+        }
     }
 
     @Test
@@ -147,9 +150,19 @@ class WorkspaceContentTest {
         assertEquals(listOf("createTab sp1 /var/log"), calls)
     }
 
+    /** With the confirmation option disabled (the default) closing ends at once, without a dialog (US-031). */
+    @Test
+    fun withoutConfirmationClosingATabEndsItAtOnce() {
+        show()
+        rule.onNodeWithTag("tab-1-menu").performClick()
+        rule.onNodeWithText(text(R.string.workspace_close)).performClick()
+        rule.onNodeWithText(text(R.string.workspace_close_tab_title, "logs")).assertDoesNotExist()
+        assertEquals(listOf("closeTab sp1 tb2"), calls)
+    }
+
     @Test
     fun closingATabAsksFirstThenEndsIt() {
-        show()
+        show(confirm = true)
         rule.onNodeWithTag("tab-1-menu").performClick()
         rule.onNodeWithText(text(R.string.workspace_close)).performClick()
         rule.onNodeWithText(text(R.string.workspace_close_tab_title, "logs")).assertIsDisplayed()
@@ -282,19 +295,15 @@ class WorkspaceContentTest {
         rule.onNodeWithTag("tab-1").assertIsDisplayed()
     }
 
-    /** Closing from the keyboard asks first, as the buttons do. */
+    /** Closing from the keyboard asks first, as the buttons do, when the confirmation option is enabled. */
     @Test
     fun closeShortcutsAskFirst() {
-        val keys = MutableSharedFlow<Shortcut>(extraBufferCapacity = 8)
-        rule.setContent {
-            MaterialTheme {
-                val window = WindowOptions(keyboard = KeyboardLink(keys))
-                WorkspaceContent("walle", state, actions, links = WorkspaceLinks(window = window))
-            }
-        }
-        rule.waitForIdle()
+        val keys = showWithKeys(confirm = true)
         rule.runOnIdle { keys.tryEmit(Shortcut.CLOSE_PANE) }
         rule.onNodeWithText(text(R.string.pane_close_title, "t1")).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.cancel)).performClick()
+        assertEquals(emptyList<String>(), calls)
+        rule.runOnIdle { keys.tryEmit(Shortcut.CLOSE_PANE) }
         rule.onNodeWithText(text(R.string.workspace_close)).performClick()
         rule.runOnIdle { keys.tryEmit(Shortcut.CLOSE_TAB) }
         rule.onNodeWithText(text(R.string.workspace_close_tab_title, "1")).assertIsDisplayed()
@@ -303,6 +312,39 @@ class WorkspaceContentTest {
         rule.onNodeWithText(text(R.string.workspace_close_space_title, "herdr")).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.workspace_close)).performClick()
         assertEquals(listOf("closePane sp1 tb1 p1", "closeTab sp1 tb1", "closeSpace sp1"), calls)
+    }
+
+    /** With the confirmation option disabled the close shortcuts and the pane's ✕ close at once (US-031). */
+    @Test
+    fun withoutConfirmationCloseShortcutsAndButtonsCloseAtOnce() {
+        val keys = showWithKeys(confirm = false)
+        rule.runOnIdle { keys.tryEmit(Shortcut.CLOSE_PANE) }
+        rule.waitForIdle()
+        rule.runOnIdle { keys.tryEmit(Shortcut.CLOSE_TAB) }
+        rule.waitForIdle()
+        rule.runOnIdle { keys.tryEmit(Shortcut.CLOSE_SPACE) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("close-p1").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.cancel)).assertDoesNotExist()
+        assertEquals(
+            listOf("closePane sp1 tb1 p1", "closeTab sp1 tb1", "closeSpace sp1", "closePane sp1 tb1 p1"),
+            calls
+        )
+    }
+
+    private fun showWithKeys(confirm: Boolean): MutableSharedFlow<Shortcut> {
+        val keys = MutableSharedFlow<Shortcut>(extraBufferCapacity = 8)
+        rule.setContent {
+            MaterialTheme {
+                val window = WindowOptions(keyboard = KeyboardLink(keys))
+                CompositionLocalProvider(LocalConfirmClose provides confirm) {
+                    WorkspaceContent("walle", state, actions, links = WorkspaceLinks(window = window))
+                }
+            }
+        }
+        rule.waitForIdle()
+        return keys
     }
 
     @Test

@@ -88,6 +88,9 @@ class PaneE2ETest {
     private val app = instrumentation.targetContext.applicationContext as HerdrApp
     private val container get() = app.container
     private var scenario: ActivityScenario<MainActivity>? = null
+
+    /** The close confirmation option as the user left it: the test sets it and puts it back (US-031). */
+    private val confirmClose = container.closeConfirmation.enabled.value
     private var machine: Machine? = null
 
     /** Spaces this test created: the only ones it closes. */
@@ -101,6 +104,7 @@ class PaneE2ETest {
 
     @After
     fun cleanUp() {
+        container.closeConfirmation.set(confirmClose)
         container.frameObserver = null
         machine?.let { m ->
             container.connections.sessions.value[m.id]?.let { rpc ->
@@ -254,8 +258,9 @@ class PaneE2ETest {
         }
     }
 
-    /** Closes the first tab of the space shown from its menu, confirming. */
+    /** Closes the first tab of the space shown from its menu, confirming (confirmation option enabled, US-031). */
     private fun closeShownTab() {
+        container.closeConfirmation.set(true)
         rule.onNodeWithTag("tab-0-menu").performClick()
         rule.onNodeWithText(text(R.string.workspace_close)).performClick()
         rule.waitUntil(TIMEOUT_MILLIS) {
@@ -419,9 +424,12 @@ class PaneE2ETest {
         assertFalse(s2.screenText().contains("us010-fuoco"))
         step()
 
+        // The context menu's close asks first with the confirmation option enabled (US-031).
+        container.closeConfirmation.set(true)
         rule.onNodeWithTag("terminal-${second.id}").performMouseInput { rightClick(center) }
         rule.onNodeWithTag("terminal-menu-close").performClick()
         rule.onAllNodesWithText(text(R.string.workspace_close)).onLast().performClick()
+        container.closeConfirmation.set(false)
         awaitTab(target) { PaneLayout.leaves(it.root).map { l -> l.id } == listOf(first.id) }
         rule.waitUntil(TIMEOUT_MILLIS) { second.terminal!! !in terminals(target) }
         step()
@@ -586,10 +594,10 @@ class PaneE2ETest {
         return checkNotNull(icon)
     }
 
-    /** Closing a pane ends its terminal on the core, and only that one. */
+    /** Closing a pane ends its terminal on the core, and only that one; without confirmation, at once. */
     private fun closePane(target: Machine, pane: PaneNode.Leaf, rest: List<PaneNode.Leaf>) {
+        container.closeConfirmation.set(false)
         rule.onNodeWithTag("close-${pane.id}").performClick()
-        rule.onAllNodesWithText(text(R.string.workspace_close)).onLast().performClick()
         awaitTab(target) { PaneLayout.leaves(it.root).map { l -> l.id } == rest.map { it.id } }
         rule.waitUntil(TIMEOUT_MILLIS) { pane.terminal!! !in terminals(target) }
         assertTrue(terminals(target).containsAll(rest.map { it.terminal!! }))

@@ -30,7 +30,8 @@ import io.github.totocastaldi.herdrdesktop.R
 
 /** The sections of the settings window, in the order of its list (REQ-WS-004). */
 enum class SettingsSection(@param:StringRes val title: Int, val tag: String) {
-    MACHINES(R.string.machines_title, "settings-section-machines")
+    MACHINES(R.string.machines_title, "settings-section-machines"),
+    GENERAL(R.string.general_title, "settings-section-general")
 }
 
 /** Test tags of the settings window. */
