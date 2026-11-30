@@ -26,6 +26,7 @@ Thematic containers (`EPIC-001`) with a title and a scope. No state, acceptance 
   `backlog check` rejects a `design/`, `requirements/` or `process/` reference whose file does not exist, a `PROCESS §N` or `process/<name> §N` whose section does not exist, and an open item that references a `Withdrawn` requirement.
 - Acceptance criteria are concrete and verifiable. Avoid wording such as "works well".
 - `remarks` holds information that fits no other field, such as a later decision about the item.
+- The records of a `Done` or `Dropped` item are history: its status, version and closing date never change after it closes. Its `outcome` (the reason, for `Dropped`) may be corrected only to fix an error or to remove content that must not be in the repository, even in a closed version, with `backlog edit --outcome`, in a commit of its own that says why; never with `reopen` and `done`, which reset the closing date.
 - `module` is optional and independent of the epic; it need not be a Git submodule. Do not invent one: it must be in `docs/design/modules.md`, with a stable ID (`MOD-001`), sequential and never reused, a name, a responsibility and its location when known.
 
 ## 4. Project status
