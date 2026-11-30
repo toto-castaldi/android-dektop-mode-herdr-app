@@ -1,8 +1,8 @@
 package io.github.totocastaldi.herdrdesktop.panel
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,8 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.totocastaldi.herdrdesktop.R
-import io.github.totocastaldi.herdrdesktop.machines.statusColor
-import io.github.totocastaldi.herdrdesktop.machines.statusText
+import io.github.totocastaldi.herdrdesktop.machines.StatusDot
 import io.github.totocastaldi.herdrdesktop.workspace.Entry
 import io.github.totocastaldi.herdrdesktop.workspace.EntryModel
 import io.github.totocastaldi.herdrdesktop.workspace.Prompt
@@ -39,7 +38,7 @@ fun spaceTag(machineId: String, index: Int) = "space-$machineId-$index"
 /** Test tag of the command that creates a space on machine [machineId]. */
 fun newSpaceTag(machineId: String) = "new-space-$machineId"
 
-/** Test tag of the status of machine [machineId] in the panel. */
+/** Test tag of the connection dot of machine [machineId] in the panel. */
 fun panelStatusTag(machineId: String) = "panel-status-$machineId"
 
 /** The space a window shows: [spaceId] of machine [machineId]. */
@@ -56,7 +55,7 @@ class SpacesCallbacks(
 )
 
 /**
- * The Spaces section (REQ-WS-004): every configured machine with its status and the + command, and under each
+ * The Spaces section (REQ-WS-004): every configured machine with its connection dot and the + command, and under each
  * connected machine its spaces with the menu to rename, move and close them; [selected] is the space shown.
  */
 @Composable
@@ -95,17 +94,15 @@ private fun MachineHeader(group: MachineGroup, onCreate: () -> Unit) {
     val name = group.machine.name
     val newSpace = stringResource(R.string.panel_new_space, name)
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f).padding(start = 4.dp)) {
-            Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                statusText(group.status),
-                color = statusColor(group.status),
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag(panelStatusTag(group.machine.id))
-            )
-        }
+        Text(
+            name,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false).padding(start = 4.dp)
+        )
+        StatusDot(group.status, Modifier.padding(start = 8.dp).testTag(panelStatusTag(group.machine.id)))
+        Spacer(Modifier.weight(1f))
         IconButton(
             onClick = onCreate,
             enabled = group.canCreate,

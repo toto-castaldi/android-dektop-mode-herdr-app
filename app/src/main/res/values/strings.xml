@@ -39,6 +39,8 @@
     <string name="key_info">%1$s · %2$s</string>
 
     <string name="status_disconnected">Not connected</string>
+    <string name="status_dot_connected">connected</string>
+    <string name="status_dot_not_connected">not connected</string>
     <string name="status_connecting">Connecting…</string>
     <string name="status_connected">Connected · herdr-core %1$s</string>
     <string name="status_connected_update">Connected · herdr-core %1$s · update available: %2$s</string>
