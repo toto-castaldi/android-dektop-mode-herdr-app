@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "Bug",
   "priority": "P2",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "fix/BUG-007-tab-nome-lungo-troncata",
   "dependencies": [],
   "requirements": [
     "REQ-WS-001",
