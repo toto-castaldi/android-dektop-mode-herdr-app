@@ -1,7 +1,5 @@
 package io.github.totocastaldi.herdrdesktop
 
-import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
 import android.hardware.display.DisplayManager
 import android.os.Bundle
@@ -65,8 +63,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * One window of the app (REQ-DM-001). Each instance is its own task, hence its own resizable window in
- * Desktop Mode; size, display and density changes are handled by Compose without recreating it.
+ * The only window of the app (REQ-DM-001): a single task (`singleTask` in the manifest), so opening the app again
+ * from the launcher or the taskbar brings this window back as it was; size, display and density changes are
+ * handled by Compose without recreating it.
  */
 class MainActivity : ComponentActivity() {
     /** The window's shortcuts, for the keys that no focused node takes (for example on the machines screen). */
@@ -111,17 +110,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val container = (application as HerdrApp).container
         agentWindow = container.agentWindows.register()
-        val target = WindowTarget(
-            intent.getStringExtra(WindowTarget.EXTRA_MACHINE),
-            intent.getStringExtra(WindowTarget.EXTRA_SPACE)
-        )
         updateDesktop()
         getSystemService(DisplayManager::class.java).registerDisplayListener(displayListener, Handler(mainLooper))
         setContent {
             MaterialTheme(colorScheme = darkColorScheme()) {
                 // Test tags as resource ids, so that UiAutomator finds them in the instrumented tests.
                 Box(Modifier.semantics { testTagsAsResourceId = true }) {
-                    DesktopModeGate(desktop) { Content(container, target) }
+                    DesktopModeGate(desktop) { Content(container) }
                 }
             }
         }
@@ -139,8 +134,8 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Content(container: AppContainer, target: WindowTarget) {
-        val view = rememberWindowView(target.machineId)
+    private fun Content(container: AppContainer) {
+        val view = rememberWindowView()
         AgentCommandTarget(container, view.openMachine, onSelect = { view.select = it }, view::focus, view::peek)
         val prefs = remember { PanelPrefs(this) }
         val keyboard = rememberWindowKeyboard(prefs.open).also { this.keyboard = it }
@@ -175,7 +170,7 @@ class MainActivity : ComponentActivity() {
                     Modifier.focusRequester(keyboard.sidebarRequester)
                 )
             }
-        ) { Shown(container, target, view, keyboard.link) }
+        ) { Shown(container, view, keyboard.link) }
         Box(Modifier.fillMaxSize().shortcuts(keyboard)) {
             PanelFrame(PanelControl(keyboard.sidebar, keyboard::showSidebar, layout), {
                 view.showSettings = true
@@ -193,18 +188,14 @@ class MainActivity : ComponentActivity() {
      * machine is open. The settings window does not replace it, so tabs and terminals stay as they were.
      */
     @Composable
-    private fun Shown(container: AppContainer, target: WindowTarget, view: WindowView, keyboard: KeyboardLink) {
+    private fun Shown(container: AppContainer, view: WindowView, keyboard: KeyboardLink) {
         val open = view.openMachine
         if (open == null) {
             // One configuration at a time: the settings window, open over it, has the same one.
             if (!view.showSettings) MachinesScreen(container, onOpen = view::show)
             return
         }
-        val window = WindowOptions(
-            initialSpace = target.spaceId.takeIf { open == target.machineId },
-            onNewWindow = { space -> startActivity(windowIntent(this@MainActivity, WindowTarget(open, space))) },
-            keyboard = keyboard
-        )
+        val window = WindowOptions(keyboard = keyboard)
         val agents = AgentRequests(
             view.focus,
             view.peek,
@@ -253,12 +244,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Wait after the last change of the panel's size before saving it, so that a drag is saved once. */
         private const val SAVE_DELAY_MILLIS = 300L
-
-        /** Intent of a new, separate window: each window is its own document task. */
-        fun windowIntent(context: Context, target: WindowTarget): Intent = Intent(context, MainActivity::class.java)
-            .putExtra(WindowTarget.EXTRA_MACHINE, target.machineId)
-            .putExtra(WindowTarget.EXTRA_SPACE, target.spaceId)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
     }
 }
 

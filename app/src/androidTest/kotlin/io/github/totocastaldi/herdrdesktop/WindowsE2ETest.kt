@@ -35,7 +35,6 @@ import java.io.FileInputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -44,13 +43,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Windows of the app in Desktop Mode on an external display (REQ-DM-001), driven through the system:
+ * The app's window in Desktop Mode on an external display (REQ-DM-001), driven through the system:
  * resize (`am task resize`), maximize (Meta+=), move to the next display (Meta+Ctrl+D) and density
- * (`wm density`). Each window must keep its activity instance, hence its state, its layout and the core's
+ * (`wm density`). The window must keep its activity instance, hence its state, its layout and the core's
  * terminals. Needs an external display in Desktop Mode (`-e winDisplay <id>` to choose it); skipped without.
  * With `-e wsHost <host> -e wsUser <user> -e wsHostKey <SHA256 fingerprint> [-e wsPort <port>]` (same key and
- * setup as WorkspaceE2ETest) it also opens two windows on two spaces of a real core, after checking that the
- * host key has the given fingerprint; `-e wsKey write` only creates the key to authorize.
+ * setup as WorkspaceE2ETest) it also opens the app again on a space of a real core and checks that the same
+ * window comes back with its space and terminals, after checking that the host key has the given fingerprint;
+ * `-e wsKey write` only creates the key to authorize.
  */
 @RunWith(AndroidJUnit4::class)
 class WindowsE2ETest {
@@ -155,7 +155,7 @@ class WindowsE2ETest {
     }
 
     @Test
-    fun twoWindowsShowTwoSpacesOfTheCoreAndKeepItsTerminals() {
+    fun openingTheAppAgainKeepsItsWindowSpaceAndTerminals() {
         val external = assumeExternalDisplay()
         val host = args.getString("wsHost")
         val user = args.getString("wsUser")
@@ -167,47 +167,36 @@ class WindowsE2ETest {
         rule.waitUntil(TIMEOUT_MILLIS) { shown(target)?.spaces?.size == 2 }
         val (first, second) = workspace(target).spaces
         val terminals = terminalIds(target)
-        // The space created last is selected: the first window goes back to the first one.
+        // The space created last is selected: the window goes back to the first one.
         rule.onNodeWithTag(spaceTag(target.id, 0)).performClick()
-        rule.waitUntil(TIMEOUT_MILLIS) {
-            rule.onAllNodesWithText(terminalText(target, first.tabs.single().terminals.single()))
-                .fetchSemanticsNodes().size == 1
-        }
+        val firstText = terminalText(target, first.tabs.single().terminals.single())
+        rule.waitUntil(TIMEOUT_MILLIS) { rule.onAllNodesWithText(firstText).fetchSemanticsNodes().size == 1 }
+        val window = windows().single()
 
-        // A second window opens on the other space; both show the same core state.
-        rule.onNodeWithText(text(R.string.workspace_new_window)).performClick()
-        rule.waitUntil(TIMEOUT_MILLIS) { windows().size == 2 }
-        rule.waitUntil(TIMEOUT_MILLIS) {
-            rule.onAllNodesWithText(terminalText(target, second.tabs.single().terminals.single()))
-                .fetchSemanticsNodes().size == 1
-        }
-        container.workspaces.perform(target.id) { renameSpace(first.id, SPACE_NAME) }
-        rule.waitUntil(TIMEOUT_MILLIS) { rule.onAllNodesWithText(SPACE_NAME).fetchSemanticsNodes().size == 2 }
-        val (one, two) = windows()
-        assertNotEquals(one.taskId, two.taskId)
+        // Opened again from the launcher, as the launcher and the taskbar do: the same window comes back.
+        val again = checkNotNull(app.packageManager.getLaunchIntentForPackage(app.packageName))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        app.startActivity(again, ActivityOptions.makeBasic().setLaunchDisplayId(external).toBundle())
+        instrumentation.waitForIdleSync()
+        rule.waitForIdle()
+        assertEquals(listOf(window), windows())
+        assertTrue(destroyed.isEmpty())
+        assertEquals(1, rule.onAllNodesWithText(firstText).fetchSemanticsNodes().size)
+        val secondText = terminalText(target, second.tabs.single().terminals.single())
+        assertEquals(0, rule.onAllNodesWithText(secondText).fetchSemanticsNodes().size)
+        assertEquals(terminals, terminalIds(target))
 
-        // The new window is focused: maximize, rescale and move it; the core's terminals stay the same.
+        // Maximized, rescaled and moved: still the same window, space and terminals.
         shell("input keycombination -t 200 KEYCODE_META_LEFT KEYCODE_EQUALS")
-        val dpi = densityDpi(two)
+        val dpi = densityDpi(window)
         shell("wm density ${dpi * 3 / 2} -d $external")
-        rule.waitUntil(TIMEOUT_MILLIS) { densityDpi(two) != dpi }
+        rule.waitUntil(TIMEOUT_MILLIS) { densityDpi(window) != dpi }
         restoreDensity()
-        moveToNextDisplay(two, external)
-        assertEquals(listOf(one, two), windows())
+        moveToNextDisplay(window, external)
+        assertEquals(listOf(window), windows())
         assertTrue(destroyed.isEmpty())
         assertEquals(terminals, terminalIds(target))
-        assertEquals(
-            1,
-            rule.onAllNodesWithText(
-                terminalText(target, first.tabs.single().terminals.single())
-            ).fetchSemanticsNodes().size
-        )
-        assertEquals(
-            1,
-            rule.onAllNodesWithText(
-                terminalText(target, second.tabs.single().terminals.single())
-            ).fetchSemanticsNodes().size
-        )
+        assertEquals(1, rule.onAllNodesWithText(firstText).fetchSemanticsNodes().size)
     }
 
     private fun assumeExternalDisplay(): Int {
@@ -321,7 +310,6 @@ class WindowsE2ETest {
     private companion object {
         const val DRAFT = "bozza-finestra"
         const val NAME = "windows-e2e"
-        const val SPACE_NAME = "Finestre"
         const val KEY_ALIAS = "e2e-workspace"
         const val TIMEOUT_MILLIS = 20_000L
         const val MOVE_ATTEMPTS = 5
