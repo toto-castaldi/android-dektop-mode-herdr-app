@@ -6,7 +6,7 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "us/US-021-settings-al-posto-di-add-machine",
   "dependencies": [],
   "requirements": [
@@ -30,5 +30,8 @@
   ],
   "remarks": [
     "Cambio di scope di v0.2.0 concordato con l'utente il 2026-11-30. Riferimento visivo: la finestra Settings dell'app desktop Herdr (sezioni Look, Machines, Alerts, Updates, Privacy); in questa versione solo Machines."
-  ]
+  ],
+  "outcome": "Il comando in fondo al pannello laterale è ora Settings (icona a ingranaggio, stringa panel_settings) e apre SettingsDialog (app/settings): dialogo modale al 90% della finestra con l'elenco delle sezioni a sinistra (solo Machines, selezionata) e a destra MachinesScreen invariata. Lo spazio resta composto sotto il dialogo, quindi chiuderlo (icona, Esc, Back) torna allo spazio con tab e terminali invariati; Open su una macchina chiude il dialogo e la apre. Senza macchina aperta la finestra mostra ancora la schermata delle macchine al posto dello spazio (descritto in design/context.md). Test strumentali sul Pixel 11 Pro via am instrument: PanelTest, MainActivityTest (nuovi settingsAddsAndRemovesAMachineAndClosesWithEsc e theCloseIconClosesTheSettings, aggiunta e rimozione dalla sezione Machines) e DesktopModeGateTest, 17/17 OK. Verifica manuale in Desktop Mode sul monitor esterno con i core reali di walle e crilin: Settings sopra lo spazio arturobot, aggiunta e rimozione della macchina settings-check, Esc torna allo spazio con le stesse tab, Open su crilin chiude Settings e mostra crilin. Lo step aggiunto a WorkspaceE2ETest (Settings, Esc, Open) non è stato eseguito: il Linux Terminal del Pixel non era in esecuzione e la chiave e2e-workspace non è autorizzata su altri host. Logcat senza password, chiavi né contenuto dei terminali; icone vettoriali Material (Apache-2.0), nessuna nuova dipendenza.",
+  "changelog": "Changed: il comando \"+ Add machine\" del pannello laterale diventa Settings e apre una finestra delle impostazioni con la sezione Machines",
+  "closed_at": "2026-11-30"
 }
