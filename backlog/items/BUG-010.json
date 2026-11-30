@@ -1,0 +1,28 @@
+{
+  "id": "BUG-010",
+  "title": "Un agente uscito resta nella sidebar Agents",
+  "version": "v0.2.0",
+  "epic": "EPIC-004",
+  "type": "Bug",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-AGT-001"
+  ],
+  "design_references": [
+    "design/integrations",
+    "design/test-strategy"
+  ],
+  "description": "Quando l'utente esce da un agente (per esempio pi) lanciato in un pane, la voce dell'agente resta nella sidebar Agents come Idle invece di sparire. Osservato sul Pixel 11 Pro in Desktop Mode con lo spazio su crilin (herdr-core 0.1.22): dopo l'uscita da pi la sidebar mostra ancora 'Idle · pi · crilin · t7k'. Da verificare se la voce resta perché l'app non elabora l'evento del core o perché il core la riporta ancora.",
+  "found_in": "v0.2.0",
+  "steps_to_reproduce": "1. In Desktop Mode, aprire un nuovo spazio su una macchina collegata con il tasto + della macchina nel pannello laterale. 2. Nel pane, lanciare un agente, per esempio pi. 3. Uscire dall'agente, tornando alla shell.",
+  "expected": "Dopo l'uscita la voce dell'agente sparisce dalla sidebar Agents, come lo riporta il core; il pane resta aperto con la shell.",
+  "actual": "La voce dell'agente resta nella sidebar Agents come Idle, con il tempo trascorso che continua a crescere.",
+  "acceptance_criteria": [
+    "Seguendo gli step su un herdr-core reale, la voce dell'agente sparisce dalla sidebar Agents dopo l'uscita dall'agente, verificato sul Pixel 11 Pro in Desktop Mode.",
+    "La sidebar Agents mostra solo gli agenti che il core riporta: se il core non riporta più un agente, l'app non ne mantiene la voce in locale.",
+    "L'outcome registra la causa (app o core) e, se è nel core, come viene gestita.",
+    "Un test di regressione copre la rimozione della voce quando l'agente non è più riportato dal core."
+  ]
+}
