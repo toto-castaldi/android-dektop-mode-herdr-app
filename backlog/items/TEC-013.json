@@ -1,0 +1,21 @@
+{
+  "id": "TEC-013",
+  "title": "Togliere gli indirizzi dei server dal repository",
+  "version": "v0.2.0",
+  "epic": "EPIC-001",
+  "type": "Task",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [],
+  "description": "Il repository è open source: negli outcome di BUG-001 e US-001 e nel report di SPIKE-003 restano indirizzi IP delle macchine di sviluppo (rete Tailscale e LAN). Vanno sostituiti dal solo nome della macchina o da una descrizione generica, senza cambiare il senso delle verifiche registrate.",
+  "acceptance_criteria": [
+    "Gli outcome di BUG-001 e US-001 non contengono indirizzi IP né porte delle macchine di sviluppo: al loro posto il nome della macchina o una descrizione generica (per esempio host Tailscale, host sulla LAN), con le verifiche e le date invariate.",
+    "docs/spikes/SPIKE-003-rendering-terminale.md non contiene indirizzi IP del Pixel né delle macchine di sviluppo; la descrizione della rete resta comprensibile.",
+    "git grep di indirizzi IPv4 privati (10/8, 172.16/12, 192.168/16, 100.64/10) e di impronte SHA256 di host key su tutto il repository non trova indirizzi o impronte di macchine reali; eventuali esempi rimasti sono documentati come tali.",
+    "backlog check passa; la storia git non viene riscritta."
+  ],
+  "remarks": [
+    "Richiesta dall'utente il 2026-11-30, cambio di scope di v0.2.0 concordato con l'utente. Solo i file attuali: la storia git (commit e tag v0.1.0) resta com'è, per scelta dell'utente.",
+    "La CLI non ha un comando per cambiare l'outcome di un item Done (edit non lo prevede): l'item deve trovare il modo previsto dal processo (per esempio reopen e done con outcome corretto, verificando che la data di completamento non cambi, oppure un'estensione della CLI) e, se serve, proporlo all'utente prima di farlo."
+  ]
+}
