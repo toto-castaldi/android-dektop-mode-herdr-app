@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -14,7 +15,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.totocastaldi.herdrdesktop.R
@@ -237,18 +240,39 @@ class WorkspaceContentTest {
         assertEquals(emptyList<String>(), calls)
     }
 
-    /** A long name ends with an ellipsis instead of widening the tab (US-016). */
+    /**
+     * A long name ends with an ellipsis instead of widening the tab (US-016). The width is compared in pixels: the
+     * layout rounds the 220 dp limit to whole pixels, so in dp it can be a fraction more (BUG-007).
+     */
     @Test
     fun longTabNamesAreTruncated() {
         val long = "agente-con-un-nome-molto-lungo-".repeat(8)
-        val terminals = AgentSnapshot(1, mapOf("t1" to AgentRecord("t1", title = long)))
+        val agent = AgentRecord(
+            "t1",
+            name = long,
+            reported = true,
+            status = "working",
+            app = "claude",
+            turn = 1,
+            labels = mapOf(AgentRecord.APP_SPACE_LABEL to "sp1")
+        )
+        val terminals = AgentSnapshot(1, mapOf("t1" to agent), setOf("sp1"))
         rule.setContent {
             MaterialTheme {
                 WorkspaceContent("walle", state, actions, WorkspaceLinks(terminals = terminals))
             }
         }
+        rule.onNodeWithTag("tab-0-state", useUnmergedTree = true)
+            .assertContentDescriptionEquals(text(R.string.agent_working))
         val bounds = rule.onNodeWithTag("tab-0").getUnclippedBoundsInRoot()
-        assertTrue(bounds.right - bounds.left <= 220.dp)
+        with(rule.density) {
+            val width = (bounds.right - bounds.left).roundToPx()
+            assertTrue("tab-0 is $width px wide, over ${220.dp.roundToPx()} px", width <= 220.dp.roundToPx())
+        }
+        val layouts = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithText(long, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        assertTrue(layouts.single().isLineEllipsized(0))
         rule.onNodeWithTag("tab-1").assertIsDisplayed()
     }
 
