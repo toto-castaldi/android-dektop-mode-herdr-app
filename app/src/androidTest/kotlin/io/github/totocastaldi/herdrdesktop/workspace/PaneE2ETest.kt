@@ -9,6 +9,8 @@ import android.os.SystemClock
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -40,6 +42,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Tab
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceClient
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
 import io.github.totocastaldi.herdrdesktop.panel.newSpaceTag
+import io.github.totocastaldi.herdrdesktop.panel.spaceTag
 import io.github.totocastaldi.herdrdesktop.terminal.CellWidth
 import io.github.totocastaldi.herdrdesktop.terminal.FrameObserver
 import io.github.totocastaldi.herdrdesktop.terminal.ScreenSnapshot
@@ -128,8 +131,8 @@ class PaneE2ETest {
 
     /**
      * A program that ends on the core closes its pane (BUG-005, REQ-WS-002): in a tab with two panes the other
-     * pane takes the whole tab; the only pane of a tab closes the tab and another one is selected; the space
-     * stays without tabs. The core document shows the same layout as the window.
+     * pane takes the whole tab; the only pane of a tab closes the tab and another one is selected; the last tab
+     * closes the space (US-026). The core document shows the same layout as the window.
      */
     @Test
     fun endedTerminalsClosePanesAndTabs() {
@@ -166,12 +169,117 @@ class PaneE2ETest {
         rule.onNodeWithTag("terminal-${first.id}").assertExists()
         step()
 
-        // The last pane of the last tab: the space stays, without tabs.
+        // The last pane of the last tab: the space closes too (US-026).
         rule.onNodeWithTag("terminal-${first.id}").performClick()
         type("exit\n")
-        rule.waitUntil(TIMEOUT_MILLIS) { space(target).tabs.isEmpty() && shownTabs(target) == 0 }
+        rule.waitUntil(TIMEOUT_MILLIS) { spaceIds(target).isEmpty() && shownSpaceIds(target).isEmpty() }
         step()
     }
+
+    /**
+     * The last tab of a space closes the space, whether its last terminal exits or the user closes it, and the
+     * window shows the previous space of the machine, otherwise the next one, otherwise another connected
+     * machine's first space or no space (US-026, REQ-WS-001).
+     */
+    @Test
+    fun lastTabClosesTheSpaceAndTheWindowShowsTheExpectedOne() {
+        assumeTrue("wsHost and wsUser not given", host != null && user != null)
+        val target = connect()
+        val a = newSpace(target)
+        val b = newSpace(target)
+        awaitShown(b)
+
+        // exit in the only terminal of B: B closes on the core and the previous space, A, is shown.
+        rule.onNodeWithTag("terminal-${b.pane}").performClick()
+        type("exit\n")
+        rule.waitUntil(TIMEOUT_MILLIS) {
+            spaceIds(target) == listOf(a.space) && shownSpaceIds(target) == listOf(a.space)
+        }
+        awaitShown(a)
+        step()
+
+        // Closing the last tab of C by hand (tab menu, Close, confirmed): C closes, A is shown.
+        val c = newSpace(target)
+        awaitShown(c)
+        closeShownTab()
+        rule.waitUntil(TIMEOUT_MILLIS) {
+            spaceIds(target) == listOf(a.space) && shownSpaceIds(target) == listOf(a.space)
+        }
+        awaitShown(a)
+        assertFalse(c.terminal in terminals(target))
+        step()
+
+        // The first space closes: the next one, D, takes its place.
+        val d = newSpace(target)
+        rule.onNodeWithTag(spaceTag(target.id, 0)).performClick()
+        awaitShown(a)
+        closeShownTab()
+        rule.waitUntil(TIMEOUT_MILLIS) {
+            spaceIds(target) == listOf(d.space) && shownSpaceIds(target) == listOf(d.space)
+        }
+        awaitShown(d)
+        step()
+
+        // The machine's last space: another connected machine's first space, otherwise no space.
+        val other = otherMachineSpace(target)
+        rule.onNodeWithTag("terminal-${d.pane}").performClick()
+        type("exit\n")
+        rule.waitUntil(TIMEOUT_MILLIS) { spaceIds(target).isEmpty() && shownSpaceIds(target).isEmpty() }
+        rule.waitUntil(TIMEOUT_MILLIS) {
+            val tag = other?.let { (machineId, _) -> spaceTag(machineId, 0) } ?: NO_SPACE_MESSAGE_TAG
+            rule.onAllNodesWithTag(tag).fetchSemanticsNodes().any {
+                other == null || it.config.getOrNull(SemanticsProperties.Selected) == true
+            }
+        }
+        step()
+    }
+
+    /** A space this test created, with the pane and terminal of its only tab. */
+    private data class Created(val space: String, val pane: String, val terminal: String)
+
+    /** Creates a space from the panel's "+" and waits for its shell on the core and in the window. */
+    private fun newSpace(m: Machine): Created {
+        val known = spaceIds(m)
+        rule.onNodeWithTag(newSpaceTag(m.id)).performClick()
+        rule.waitUntil(TIMEOUT_MILLIS) { spaceIds(m).size == known.size + 1 && shownSpaceIds(m) == spaceIds(m) }
+        val space = runBlocking { WorkspaceClient(rpc(m)).document.load().workspace }.spaces.first { it.id !in known }
+        ownSpaces += space.id
+        val pane = PaneLayout.leaves(space.tabs.single().root).single()
+        return Created(space.id, pane.id, checkNotNull(pane.terminal))
+    }
+
+    /** Waits until the window shows the pane of [space]. */
+    private fun awaitShown(space: Created) {
+        rule.waitUntil(TIMEOUT_MILLIS) {
+            rule.onAllNodesWithTag("terminal-${space.pane}").fetchSemanticsNodes().size == 1
+        }
+    }
+
+    /** Closes the first tab of the space shown from its menu, confirming. */
+    private fun closeShownTab() {
+        rule.onNodeWithTag("tab-0-menu").performClick()
+        rule.onNodeWithText(text(R.string.workspace_close)).performClick()
+        rule.waitUntil(TIMEOUT_MILLIS) {
+            rule.onAllNodesWithText(text(R.string.workspace_close)).fetchSemanticsNodes().size == 1
+        }
+        rule.onNodeWithText(text(R.string.workspace_close)).performClick()
+    }
+
+    /** The first space of the first other connected machine with spaces, as the panel lists it, if any. */
+    private fun otherMachineSpace(m: Machine): Pair<String, String>? = container.machines.machines.value
+        .filter { it.id != m.id && container.connections.status(it.id) is MachineStatus.Connected }
+        .firstNotNullOfOrNull { other ->
+            (container.workspaces.state(other.id).value as? WorkspaceState.Ready)?.workspace?.spaces?.firstOrNull()
+                ?.let { other.id to it.id }
+        }
+
+    /** Ids of the spaces in the core document. */
+    private fun spaceIds(m: Machine): List<String> =
+        runBlocking { WorkspaceClient(rpc(m)).document.load().workspace }.spaces.map { it.id }
+
+    /** Ids of the spaces the app read from the core, empty until it read them. */
+    private fun shownSpaceIds(m: Machine): List<String> =
+        (container.workspaces.state(m.id).value as? WorkspaceState.Ready)?.workspace?.spaces?.map { it.id }.orEmpty()
 
     /**
      * The mouse in a pane (REQ-DM-003): dragging selects text, the context menu copies it to the clipboard and

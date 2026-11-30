@@ -163,7 +163,7 @@ class WorkspaceAdoptionTest {
     }
 
     @Test
-    fun `a terminal that ends in the only pane of a tab closes the tab, and the space stays without tabs`() = runTest {
+    fun `a terminal that ends in the only pane of a tab closes the tab, and of the last tab the space`() = runTest {
         val space = client.createSpace().workspace.spaces.single()
         val second = client.createTab(space.id, null).workspace.space(space.id)!!.tabs.last()
 
@@ -174,7 +174,9 @@ class WorkspaceAdoptionTest {
         core.terminals.remove("t1")
         val ws = adopt().workspace
 
-        assertEquals(emptyList<Tab>(), ws.space(space.id)!!.tabs)
+        assertNull(ws.space(space.id))
+        assertNull(client.document.load().workspace.space(space.id))
+        assertTrue(core.calls.none { it in ENDING })
     }
 
     @Test
@@ -216,6 +218,23 @@ class WorkspaceAdoptionTest {
         assertEquals(setOf("t1"), state.terminals.keys)
         assertEquals(state.workspace, client.document.load().workspace)
     }
+
+    @Test
+    fun `the last terminal of a space that ended while the app was away closes the space at the next session`() =
+        runTest {
+            val first = client.createSpace().workspace.spaces.single()
+            val other = client.createSpace().workspace.spaces.last()
+            core.terminals.getValue("t1").live = false
+            val sessions = MutableStateFlow<Map<String, CoreRpc>>(emptyMap())
+            val manager = WorkspaceManager(sessions, backgroundScope, CountingIds())
+
+            sessions.value = mapOf("m1" to core)
+            runCurrent()
+
+            val state = manager.state("m1").value as WorkspaceState.Ready
+            assertEquals(listOf(other.id), state.workspace.spaces.map { it.id })
+            assertNull(client.document.load().workspace.space(first.id))
+        }
 
     @Test
     fun `a terminal ending in the core's events closes its pane, a dropped session closes nothing`() = runTest {

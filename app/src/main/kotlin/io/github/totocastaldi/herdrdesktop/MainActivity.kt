@@ -60,6 +60,7 @@ import io.github.totocastaldi.herdrdesktop.workspace.AgentRequests
 import io.github.totocastaldi.herdrdesktop.workspace.NewSpaceTarget
 import io.github.totocastaldi.herdrdesktop.workspace.NoSpaceContent
 import io.github.totocastaldi.herdrdesktop.workspace.ScreenReports
+import io.github.totocastaldi.herdrdesktop.workspace.SpaceAfterClose
 import io.github.totocastaldi.herdrdesktop.workspace.StatusBarModel
 import io.github.totocastaldi.herdrdesktop.workspace.StatusLink
 import io.github.totocastaldi.herdrdesktop.workspace.WindowOptions
@@ -180,7 +181,7 @@ class MainActivity : ComponentActivity() {
                     Modifier.focusRequester(keyboard.sidebarRequester)
                 )
             }
-        ) { Shown(container, view, keyboard.link, noSpace.machineName) }
+        ) { Shown(container, view, keyboard.link, noSpace.machineName, groups) }
         Box(Modifier.fillMaxSize().shortcuts(keyboard)) {
             PanelFrame(PanelControl(keyboard.sidebar, keyboard::showSidebar, layout), {
                 view.showSettings = true
@@ -196,10 +197,17 @@ class MainActivity : ComponentActivity() {
     /**
      * At the right of the panel: the open machine's selected space, or the message that no space is open while no
      * machine is open (REQ-WS-001), with the status bar naming [noSpaceMachine]. The settings window does not
-     * replace it, so tabs and terminals stay as they were.
+     * replace it, so tabs and terminals stay as they were. When the open machine's last space closes, the window
+     * shows the first space of another connected machine in [groups], if any (REQ-WS-001).
      */
     @Composable
-    private fun Shown(container: AppContainer, view: WindowView, keyboard: KeyboardLink, noSpaceMachine: String?) {
+    private fun Shown(
+        container: AppContainer,
+        view: WindowView,
+        keyboard: KeyboardLink,
+        noSpaceMachine: String?,
+        groups: List<MachineGroup>
+    ) {
         val open = view.openMachine
         if (open == null) {
             val machineIds = container.machines.machines.collectAsState().value.map { it.id }
@@ -207,7 +215,9 @@ class MainActivity : ComponentActivity() {
             NoSpaceContent(noSpaceMachine, StatusLink(agents))
             return
         }
-        val window = WindowOptions(keyboard = keyboard, noSpaceMachine = noSpaceMachine)
+        val window = WindowOptions(keyboard, noSpaceMachine) {
+            SpaceAfterClose.onOtherMachine(open, groups)?.let(view::selectSpace)
+        }
         val agents = AgentRequests(
             view.focus,
             view.peek,

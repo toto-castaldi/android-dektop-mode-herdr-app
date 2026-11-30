@@ -38,7 +38,7 @@ suspend fun WorkspaceClient.splitPane(at: PaneLocation, axis: Axis, start: NewTe
 
 /**
  * Removes pane [paneId] from the document, then ends its terminal on the core. Closing the last pane of
- * a tab closes the tab.
+ * a tab closes the tab, and the last tab of a space closes the space.
  */
 suspend fun WorkspaceClient.closePane(spaceId: String, tabId: String, paneId: String): WorkspaceSnapshot {
     var ended: String? = null
