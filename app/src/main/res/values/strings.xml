@@ -176,6 +176,12 @@
     <string name="terminal_menu_close">Close the pane</string>
     <string name="agents_title">Agents</string>
     <string name="agents_none">No agents on the connected machines.</string>
+    <string name="status_machine">%1$s</string>
+    <string name="status_branch">branch %1$s</string>
+    <plurals name="status_agents">
+        <item quantity="one">%1$d agent</item>
+        <item quantity="other">%1$d agents</item>
+    </plurals>
     <string name="agents_where">%1$s · %2$s</string>
     <string name="agents_no_pane">%1$s · %2$s · no pane</string>
     <string name="agent_elapsed_seconds">%1$ds</string>

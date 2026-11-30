@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-018-barra-di-stato",
   "dependencies": [
     "US-017"
   ],
@@ -29,5 +30,8 @@
     "Tutti i nuovi testi sono risorse in inglese (REQ-NFR-005).",
     "Test unitari per la logica della barra (scelta del pane, analisi dell'output di git, casi senza repository, conteggio degli agenti) e test strumentale della barra.",
     "Verificato sul Pixel 11 Pro in Desktop Mode con almeno due macchine collegate a herdr-core reali, con pane dentro e fuori da un repository git."
-  ]
+  ],
+  "outcome": "Barra di stato in fondo alla parte principale della finestra (StatusBar, app/workspace) con nome della macchina dello spazio aperto, branch git del pane in primo piano e numero totale degli agenti; nascosta senza spazio aperto. Il branch è letto da GitBranch (core-client) con machine.exec argv git rev-parse --abbrev-ref HEAD, senza shell né terminale, nella cartella del pane e con on per i terminali di macchine aggiunte al core; riletto al cambio di pane o di cartella; exit diverso da 0, timeout, HEAD staccato, git assente o errore non mostrano nulla; l'output non va nel log. Il conteggio è lo stesso della sezione Agents (StatusBarModel.agentCount). Testi in risorse inglesi. Test: GitBranchTest (6) e StatusBarModelTest (4) nel gate (339 test verdi), StatusBarTest strumentale (4/4) sul Pixel 11 Pro. E2E sul Pixel 11 Pro in Desktop Mode (monitor esterno, display 3) con due core reali: walle e la VM del Linux Terminal (riconfigurata dopo il reset con Set up, reset e riconferma della host key, installazione di herdr-core dall'app su conferma dell'utente). Verificati: branch del pane nel repository su walle, nessun branch in ~ e in /tmp, branch che segue il pane col focus dopo uno split, VM senza git senza branch né errore, VM con repository e commit con il suo branch, 1 agent su walle contato anche nella barra dello spazio della VM, 0 agents senza agenti; nessun processo git né terminale lasciato sul core (hc ls, pgrep) e logcat senza branch né output di git. Limiti noti: un branch che nasce o cambia nella stessa cartella (git init, checkout) compare solo al successivo cambio di pane o di cartella, come da criteri; WorkspaceContentTest#longTabNamesAreTruncated fallisce sul Pixel anche senza le modifiche di US-018 (preesistente).",
+  "changelog": "Added: barra di stato con macchina dello spazio, branch git del pane in primo piano e numero totale degli agenti",
+  "closed_at": "2026-11-30"
 }

@@ -42,6 +42,7 @@ import io.github.totocastaldi.herdrdesktop.agents.WindowSelect
 import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentSnapshot
 import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentsManager
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Axis
+import io.github.totocastaldi.herdrdesktop.coreclient.workspace.GitBranch
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Space
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Tab
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceManager
@@ -78,6 +79,13 @@ fun WorkspaceScreen(container: AppContainer, machineId: String, requests: AgentR
     val host = remember(rpc) { rpc?.let { PaneHost(it, container.scope, container.frameObserver) } }
     val shown = rememberShownAgents(container.agents, machineId)
     val terminals = container.agents.snapshots.collectAsState().value[machineId]
+    val allAgents = container.agents.agents.collectAsState().value
+    val machineIds = container.machines.machines.collectAsState().value.map { it.id }
+    // Remembered per session: a new reader would read the branch again at every recomposition.
+    val branch = remember(rpc) {
+        rpc?.let { GitBranch(it) }?.let { git -> BranchReader { address, cwd -> git.read(address, cwd) } }
+    }
+    val status = StatusLink(StatusBarModel.agentCount(machineIds, allAgents), branch)
     val agents = AgentLink(
         requests.focus?.takeIf { it.machineId == machineId },
         shown,
@@ -86,7 +94,7 @@ fun WorkspaceScreen(container: AppContainer, machineId: String, requests: AgentR
         requests.onSelected,
         requests.onSelectDone
     )
-    WorkspaceContent(machine?.name.orEmpty(), state, actions, WorkspaceLinks(agents, window, host, terminals))
+    WorkspaceContent(machine?.name.orEmpty(), state, actions, WorkspaceLinks(agents, window, host, terminals, status))
 }
 
 /** What the user can do on the panes of a tab; each action is sent to the core. */
@@ -180,13 +188,14 @@ class WindowOptions(
 /**
  * What the screen shares with the rest of its window: the agents sidebar, the window itself and how its panes
  * reach their terminals ([host], null when the screen only shows the layout); [terminals] are the core's
- * terminals with their names, titles and agent states, which the tab bar shows.
+ * terminals with their names, titles and agent states, which the tab bar shows; [status] feeds the status bar.
  */
 class WorkspaceLinks(
     val agents: AgentLink = AgentLink(),
     val window: WindowOptions = WindowOptions(),
     val host: PaneHost? = null,
-    val terminals: AgentSnapshot? = null
+    val terminals: AgentSnapshot? = null,
+    val status: StatusLink = StatusLink()
 )
 
 /**
@@ -235,7 +244,7 @@ fun WorkspaceContent(
                 )
 
                 is WorkspaceState.Ready ->
-                    ReadyContent(state, actions, links, selectedSpace) { selectedSpace = it }
+                    ReadyContent(machineName, state, actions, links, selectedSpace) { selectedSpace = it }
             }
         }
     }
@@ -247,7 +256,9 @@ internal fun Message(text: String) {
 }
 
 @Composable
+@Suppress("LongParameterList")
 private fun ReadyContent(
+    machineName: String,
     state: WorkspaceState.Ready,
     actions: WorkspaceActions,
     links: WorkspaceLinks,
@@ -309,12 +320,14 @@ private fun ReadyContent(
                 modifier = Modifier.padding(8.dp)
             )
         }
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             SpaceContent(current, controls, links, peek == null) {
                 selectedTabs[it.first] = it.second
             }
             PeekOver(current, actions, links)
         }
+        // Below the terminal, at the right of the side panel.
+        SpaceStatusBar(machineName, space, tab, state, tabs, links.status)
     }
 
     prompt?.let { PromptDialog(it, actions) { prompt = null } }
