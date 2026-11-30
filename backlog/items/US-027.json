@@ -6,7 +6,7 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P1",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "us/US-027-alt-su-giu-agente-precedente-successivo",
   "dependencies": [],
   "requirements": [
@@ -27,5 +27,8 @@
   ],
   "remarks": [
     "Nasce da BUG-008 (abbandonato il 2026-11-30): Alt+Su e Alt+Giù arrivavano già al terminale; l'utente si aspettava la scorciatoia dell'app desktop Herdr e ha deciso che diventino scorciatoie dell'app, cambiando REQ-DM-002."
-  ]
+  ],
+  "outcome": "Alt+Giù e Alt+Su (Alt sinistro o destro, nient'altro premuto) sono scorciatoie dell'app (Shortcuts NEXT_AGENT/PREVIOUS_AGENT) che si ripetono tenendo premuto il tasto; AgentShortcuts prende la riga dopo o prima dell'agente corrente nell'ordine della sezione Agents (AgentRows, macchine nell'ordine configurato, con ritorno all'altro capo) e la seleziona come un clic (selectAgent: pane in primo piano o peek). L'agente corrente è il terminale del peek o del pane con il focus della tab mostrata (ScreenReports.onTerminal); da un terminale che non è un agente si parte dal primo (Giù) o dall'ultimo (Su), senza agenti non succede nulla. Alt con le altre frecce e Alt+modificatori+frecce restano al terminale. Pannello di aiuto con le due voci (stringhe localizzabili), design/terminal.md e README aggiornati. Test: ShortcutsTest e AgentRowsTest (JVM), ShortcutKeysTest strumentale sul Pixel 11 Pro (Alt+Giù/Su con Alt sinistro e destro e ripetizione all'app, Alt+Destra e Alt+Shift+Su al terminale), WorkspaceContentTest e PanelTest verdi (24 test); gate verde (352 test unitari). Verificato sul Pixel 11 Pro in Desktop Mode con herdr-core reali (crilin e walle): con tasti iniettati Alt+Giù dalla shell di walle va a pi su crilin, poi a claude-code t16t su walle in un altro spazio; Alt+Su dalla schermata Machines va all'ultimo agente (t173); con la tastiera fisica l'utente ha confermato che i tasti funzionano e ha scelto di lasciare l'evidenziazione del pannello sullo spazio, non sull'agente. Il ramo del peek (agente senza pane) è coperto dal test unitario di selectAgent e condivide il codice del clic, ma non è stato provato sul dispositivo perché nessun worker senza pane era attivo. Nessuna nuova dipendenza né log aggiunti.",
+  "changelog": "Added: Alt+Giù e Alt+Su passano all'agente successivo o precedente della sezione Agents, come nell'app desktop Herdr",
+  "closed_at": "2026-11-30"
 }
