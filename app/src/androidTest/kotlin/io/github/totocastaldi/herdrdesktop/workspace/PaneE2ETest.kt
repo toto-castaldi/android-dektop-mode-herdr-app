@@ -41,6 +41,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.PaneNode
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Tab
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceClient
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
+import io.github.totocastaldi.herdrdesktop.panel.PanelTags
 import io.github.totocastaldi.herdrdesktop.panel.newSpaceTag
 import io.github.totocastaldi.herdrdesktop.panel.spaceTag
 import io.github.totocastaldi.herdrdesktop.terminal.CellWidth
@@ -684,6 +685,8 @@ class PaneE2ETest {
         // Opening the screen attaches to the terminals of the first space: a core with spaces of someone
         // else is not touched.
         startedWithoutDocument = E2eCleanup.requireNoSpaces(rpc(added))
+        // The machines are in the settings window: Open there shows the machine.
+        rule.onNodeWithTag(PanelTags.SETTINGS).performClick()
         rule.onNodeWithTag("open-${added.id}").performClick()
         rule.onNodeWithText(text(R.string.workspace_spaces)).assertExists()
         return added
