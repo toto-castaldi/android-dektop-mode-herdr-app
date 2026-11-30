@@ -21,9 +21,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.rightClick
-import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -41,7 +39,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.PaneNode
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.Tab
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceClient
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
-import io.github.totocastaldi.herdrdesktop.panel.PanelTags
+import io.github.totocastaldi.herdrdesktop.openMachinesSettings
 import io.github.totocastaldi.herdrdesktop.panel.newSpaceTag
 import io.github.totocastaldi.herdrdesktop.panel.spaceTag
 import io.github.totocastaldi.herdrdesktop.terminal.CellWidth
@@ -531,6 +529,7 @@ class PaneE2ETest {
     }
 
     /** Split down nests a column in the row; dragging a divider writes the weights and resizes programs. */
+    @OptIn(ExperimentalTestApi::class)
     private fun splitDownAndDragDivider(
         target: Machine,
         second: PaneNode.Leaf,
@@ -549,11 +548,42 @@ class PaneE2ETest {
         val t1 = PaneLayout.leaves(tab(target).root)[0].terminal!!
         val before = s1.size.columns
         val root = tab(target).root as PaneNode.Split
-        rule.onNodeWithTag("divider-${root.id}-0").performTouchInput { swipeRight(centerX, centerX + DRAG_PX) }
+        // With the mouse (US-030): the double arrow of each divider, kept for the whole drag over the panes.
+        val horizontal = systemIcon(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW)
+        val side = rule.onNodeWithTag("divider-${root.id}-0")
+        rule.onNodeWithTag("divider-${nested.id}-0").performMouseInput { moveTo(center) }
+        assertEquals(systemIcon(android.view.PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW), shownIcon())
+        side.performMouseInput { moveTo(center) }
+        assertEquals(horizontal, shownIcon())
+        side.performMouseInput {
+            press()
+            moveBy(Offset(DRAG_PX / 2, 0f))
+            moveBy(Offset(DRAG_PX / 2, 0f))
+        }
+        assertEquals(horizontal, shownIcon())
+        side.performMouseInput { release() }
         awaitTab(target) { t -> (t.root as PaneNode.Split).children.let { it[0].weight != it[1].weight } }
         rule.waitUntil(TIMEOUT_MILLIS) { s1.size.columns > before && coreSize(target, t1)?.first == s1.size.columns }
         step()
         return third
+    }
+
+    /** The pointer shown by the window, as Compose sets it on its view. */
+    private fun shownIcon(): android.view.PointerIcon? {
+        fun find(view: android.view.View): android.view.PointerIcon? = view.pointerIcon
+            ?: (view as? android.view.ViewGroup)?.let { g ->
+                (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) }
+            }
+        rule.waitForIdle()
+        var icon: android.view.PointerIcon? = null
+        scenario!!.onActivity { icon = find(it.window.decorView) }
+        return icon
+    }
+
+    private fun systemIcon(type: Int): android.view.PointerIcon {
+        var icon: android.view.PointerIcon? = null
+        scenario!!.onActivity { icon = android.view.PointerIcon.getSystemIcon(it, type) }
+        return checkNotNull(icon)
     }
 
     /** Closing a pane ends its terminal on the core, and only that one. */
@@ -685,8 +715,8 @@ class PaneE2ETest {
         // Opening the screen attaches to the terminals of the first space: a core with spaces of someone
         // else is not touched.
         startedWithoutDocument = E2eCleanup.requireNoSpaces(rpc(added))
-        // The machines are in the settings window: Open there shows the machine.
-        rule.onNodeWithTag(PanelTags.SETTINGS).performClick()
+        // The machines are reached only from Settings (REQ-WS-004); Open closes it and shows the machine.
+        rule.openMachinesSettings()
         rule.onNodeWithTag("open-${added.id}").performClick()
         rule.onNodeWithText(text(R.string.workspace_spaces)).assertExists()
         return added
