@@ -98,6 +98,7 @@ class LocalNetworkPermissionTest {
         deny.click()
 
         waitStatus(lan.id) { it == MachineStatus.LocalNetworkDenied }
+        composeRule.openMachinesSettings()
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.status_local_network_denied)
         ).assertIsDisplayed()

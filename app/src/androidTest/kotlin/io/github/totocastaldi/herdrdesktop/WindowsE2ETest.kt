@@ -122,6 +122,7 @@ class WindowsE2ETest {
         val external = assumeExternalDisplay()
         launch(external)
         // State held only in memory (plain remember): it would be lost if the activity were recreated.
+        rule.openMachinesSettings()
         rule.onNodeWithText(text(R.string.machine_add)).performClick()
         rule.onNode(hasSetTextAction() and hasText(text(R.string.field_name))).performTextInput(DRAFT)
         val window = windows().single()
@@ -286,6 +287,7 @@ class WindowsE2ETest {
         container.connections.confirmHostKey(added.id, presented)
         rule.waitUntil(TIMEOUT_MILLIS) { container.workspaces.state(added.id).value is WorkspaceState.Ready }
         spaces.record(checkNotNull(container.connections.sessions.value[added.id]))
+        rule.openMachinesSettings()
         rule.onNode(hasText(text(R.string.machine_open)) and hasAnyAncestor(hasAnyDescendant(hasText(NAME))))
             .performClick()
         return added

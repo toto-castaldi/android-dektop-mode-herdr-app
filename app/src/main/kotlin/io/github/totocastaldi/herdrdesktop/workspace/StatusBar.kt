@@ -59,12 +59,13 @@ object StatusBarModel {
 }
 
 /**
- * The informative bar at the bottom of the window's main part (REQ-WS-005): the machine of the open space, the git
- * branch of the foreground pane's folder (read again when the pane or its folder change, hidden when there is
- * none) and the total number of agents. It offers no commands and writes nothing to the core.
+ * The informative bar at the bottom of the window's main part (REQ-WS-005): the machine of the open space (or,
+ * without one, of the last space shown; none when null), the git branch of the foreground pane's folder (read
+ * again when the pane or its folder change, hidden when there is none) and the total number of agents. It offers
+ * no commands and writes nothing to the core.
  */
 @Composable
-internal fun StatusBar(machineName: String, foreground: Pair<String, String>?, link: StatusLink) {
+internal fun StatusBar(machineName: String?, foreground: Pair<String, String>?, link: StatusLink) {
     val reader = link.branch
     val branch by produceState<String?>(null, foreground, reader) {
         value = null
@@ -76,13 +77,15 @@ internal fun StatusBar(machineName: String, foreground: Pair<String, String>?, l
         verticalAlignment = Alignment.CenterVertically
     ) {
         val style = MaterialTheme.typography.labelMedium
-        Text(
-            stringResource(R.string.status_machine, machineName),
-            style = style,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag(StatusBarTags.MACHINE)
-        )
+        machineName?.let {
+            Text(
+                stringResource(R.string.status_machine, it),
+                style = style,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag(StatusBarTags.MACHINE)
+            )
+        }
         // The branch takes the free width, so that the agents stay at the right end.
         Box(Modifier.weight(1f)) {
             branch?.let {

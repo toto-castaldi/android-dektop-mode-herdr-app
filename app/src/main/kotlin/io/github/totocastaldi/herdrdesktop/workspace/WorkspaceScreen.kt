@@ -183,8 +183,11 @@ interface WorkspaceActions : PaneActions {
     fun keepAsTab(spaceId: String, address: String)
 }
 
-/** The window's keyboard shortcuts. */
-class WindowOptions(val keyboard: KeyboardLink = KeyboardLink())
+/**
+ * The window's keyboard shortcuts and the machine the status bar names while the screen shows no space
+ * ([noSpaceMachine], REQ-WS-005).
+ */
+class WindowOptions(val keyboard: KeyboardLink = KeyboardLink(), val noSpaceMachine: String? = null)
 
 /**
  * What the screen shares with the rest of its window: the agents sidebar, the window itself and how its panes
@@ -212,6 +215,11 @@ fun WorkspaceContent(
     links: WorkspaceLinks = WorkspaceLinks()
 ) {
     var selectedSpace by rememberSaveable { mutableStateOf<String?>(null) }
+    if (state is WorkspaceState.Ready && state.workspace.spaces.isEmpty()) {
+        // No space to show: the window's message takes the whole main part, without the bar above (REQ-WS-001).
+        ReadyContent(machineName, state, actions, links, selectedSpace) { selectedSpace = it }
+        return
+    }
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -241,11 +249,6 @@ fun WorkspaceContent(
             }
         }
     }
-}
-
-@Composable
-internal fun Message(text: String) {
-    Box(Modifier.fillMaxSize().padding(24.dp)) { Text(text) }
 }
 
 @Composable
@@ -305,9 +308,25 @@ private fun ReadyContent(
     val current = SpaceRef(space, tab, state, tabs)
     val keys = KeyTarget(current, controls, spaceLabel, onSelectSpace) { s, t -> selectedTabs[s] = t }
     WorkspaceShortcuts(links.window.keyboard.shortcuts, keys)
+    if (space == null) {
+        NoSpaceContent(links.window.noSpaceMachine, links.status) { PeekOver(current, actions, links) }
+    } else {
+        SpaceBody(machineName, current, controls, links) { selectedTabs[it.first] = it.second }
+    }
+    prompt?.let { PromptDialog(it, actions) { prompt = null } }
+}
 
+/** The selected space with its tabs, the agent in peek over them and the status bar below. */
+@Composable
+private fun SpaceBody(
+    machineName: String,
+    ref: SpaceRef,
+    controls: Controls,
+    links: WorkspaceLinks,
+    onSelectTab: (Pair<String, String>) -> Unit
+) {
     Column(Modifier.fillMaxSize()) {
-        state.error?.let {
+        ref.state.error?.let {
             Text(
                 stringResource(R.string.workspace_error, failureText(it)),
                 color = MaterialTheme.colorScheme.error,
@@ -315,16 +334,12 @@ private fun ReadyContent(
             )
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            SpaceContent(current, controls, links, peek == null) {
-                selectedTabs[it.first] = it.second
-            }
-            PeekOver(current, actions, links)
+            SpaceContent(ref, controls, links, links.agents.peek.request == null, onSelectTab)
+            PeekOver(ref, controls.actions, links)
         }
         // Below the terminal, at the right of the side panel.
-        SpaceStatusBar(machineName, space, tab, state, tabs, links.status)
+        SpaceStatusBar(machineName, ref.space, ref.tab, ref.state, ref.tabs, links.status)
     }
-
-    prompt?.let { PromptDialog(it, actions) { prompt = null } }
 }
 
 /** What the space and tab shortcuts act on: the current selection and how it changes. */
@@ -352,7 +367,8 @@ private fun spaceShortcut(shortcut: Shortcut, t: KeyTarget) {
     val spaces = t.ref.state.workspace.spaces
     val space = t.ref.space
     when (shortcut) {
-        Shortcut.NEW_SPACE -> t.controls.actions.createSpace()
+        // Without a space shown the window chooses the machine (REQ-WS-001).
+        Shortcut.NEW_SPACE -> if (space != null) t.controls.actions.createSpace()
 
         Shortcut.CLOSE_SPACE -> space?.let {
             t.controls.prompt(Prompt.CloseSpace(it, t.spaceLabel(spaces.indexOf(it), it)))
@@ -400,10 +416,7 @@ private fun SpaceContent(
     val space = ref.space
     val tab = ref.tab
     val state = ref.state
-    if (space == null) {
-        Message(stringResource(R.string.workspace_no_spaces))
-        return
-    }
+    if (space == null) return
     Column(Modifier.fillMaxSize()) {
         TabBar(space, tab?.id, controls, ref.tabs, { onSelectTab(space.id to it) }) {
             controls.actions.createTab(space.id, WorkspaceNames.newTabFolder(space, tab, state::cwdOf))

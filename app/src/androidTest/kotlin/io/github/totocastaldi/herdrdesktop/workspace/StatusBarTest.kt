@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -122,15 +123,22 @@ class StatusBarTest {
     }
 
     @Test
-    fun withoutAnOpenSpaceThereIsNoBar() {
+    fun withoutAnOpenSpaceTheMessageAndTheBarWithTheLastMachineAndNoBranch() {
         rule.setContent {
             MaterialTheme {
                 val empty = WorkspaceState.Ready(Workspace(emptyList()), emptyMap())
-                WorkspaceContent("walle", empty, actions, WorkspaceLinks(status = StatusLink(2, reader)))
+                val links =
+                    WorkspaceLinks(window = WindowOptions(noSpaceMachine = "jarvis"), status = StatusLink(2, reader))
+                WorkspaceContent("walle", empty, actions, links)
             }
         }
-        rule.onNodeWithTag(StatusBarTags.BAR).assertDoesNotExist()
-        rule.onNodeWithTag(StatusBarTags.MACHINE).assertDoesNotExist()
+        rule.onNodeWithTag(NO_SPACE_MESSAGE_TAG).assertTextEquals(text(R.string.no_space_open))
+        rule.onNodeWithTag(StatusBarTags.MACHINE).assertTextEquals(text(R.string.status_machine, "jarvis"))
+        rule.onNodeWithTag(StatusBarTags.AGENTS).assertTextEquals(agents(2))
+        rule.onNodeWithTag(StatusBarTags.BRANCH).assertDoesNotExist()
+        // The message takes the whole main part: no bar with the machine's name above it.
+        rule.onNodeWithText("walle").assertDoesNotExist()
+        assertTrue(asked.isEmpty())
     }
 
     @Test

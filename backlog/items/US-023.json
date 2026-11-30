@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-023-messaggio-nessuno-spazio-aperto",
   "dependencies": [
     "US-021"
   ],
@@ -31,5 +32,8 @@
   ],
   "remarks": [
     "Cambio di scope di v0.2.0 concordato con l'utente il 2026-11-30. Riferimento visivo: ~/tmp/screenshots/empty.png (app desktop Herdr). Sostituisce il comportamento di design per cui senza macchina aperta la finestra mostra la schermata delle macchine."
-  ]
+  ],
+  "outcome": "Senza spazio mostrato (nessuna macchina aperta, macchina aperta senza spazi, dopo la chiusura dell'ultimo spazio) la parte centrale mostra centrato 'No space open. Make one (Ctrl+Shift+N).' (risorsa no_space_open, NoSpaceContent) al posto della schermata delle macchine e senza la barra superiore; pannello laterale e barra di stato restano visibili, la barra con la macchina dell'ultimo spazio mostrato (o quella scelta per Ctrl+Shift+N) e il numero di agenti, senza branch (REQ-WS-005 aggiornato con l'utente). Ctrl+Shift+N senza spazio lo esegue la finestra: NewSpaceTarget.choose sceglie l'ultima macchina mostrata se connessa, altrimenti la prima connessa nell'ordine salvato, nulla se nessuna; crea con createSpaceOn e seleziona lo spazio alla risposta. Configurazione delle macchine solo da Settings. Test: NewSpaceTargetTest (JVM, 5 casi); strumentali MainActivityTest (messaggio, barra, anche con This device disabilitata) e StatusBarTest aggiornati, intera suite am instrument con HerdrTestRunner OK (64 test) sul Pixel 11 Pro; test E2E adattati ad aprire Settings. Verificato sul Pixel 11 Pro in Desktop Mode (monitor esterno, display 2) con herdr-core 0.1.22 reali su crilin e walle, This device disabilitata: all'avvio messaggio e barra 'crilin · 1 agent'; Ctrl+Shift+N ha creato e aperto uno spazio su crilin (prima connessa); chiuso l'ultimo spazio di crilin torna il messaggio; mostrato uno spazio di walle e aperta crilin da Settings, Ctrl+Shift+N ha creato e aperto lo spazio su walle (ultima mostrata); spazi di prova chiusi. Logcat senza chiavi, password né contenuto dei terminali. Gate di chiusura verde dopo l'integrazione di main (US-020, US-029, US-033, US-032). design/context.md e design/terminal.md aggiornati.",
+  "changelog": "Changed: senza spazi aperti la finestra mostra 'No space open. Make one (Ctrl+Shift+N).' e Ctrl+Shift+N crea uno spazio",
+  "closed_at": "2026-11-30"
 }

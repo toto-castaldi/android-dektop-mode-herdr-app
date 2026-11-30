@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
@@ -27,6 +28,8 @@ import io.github.totocastaldi.herdrdesktop.machines.machineRowTag
 import io.github.totocastaldi.herdrdesktop.panel.PanelTags
 import io.github.totocastaldi.herdrdesktop.settings.SettingsSection
 import io.github.totocastaldi.herdrdesktop.settings.SettingsTags
+import io.github.totocastaldi.herdrdesktop.workspace.NO_SPACE_MESSAGE_TAG
+import io.github.totocastaldi.herdrdesktop.workspace.StatusBarTags
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -58,7 +61,16 @@ class MainActivityTest {
         hasAnyAncestor(hasTestTag(machineRowTag(LocalMachine.ID)))
 
     @Test
+    fun withoutThisDeviceTheMessageIsShownToo() = withThisDevice(false) {
+        composeRule.onNodeWithTag(NO_SPACE_MESSAGE_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(StatusBarTags.BAR).assertIsDisplayed()
+        composeRule.onNodeWithTag(StatusBarTags.BRANCH).assertDoesNotExist()
+        composeRule.onNodeWithTag(PanelTags.SETTINGS).assertIsDisplayed()
+    }
+
+    @Test
     fun useThisDeviceShowsAndHidesTheLocalMachineAndIsRemembered() = withThisDevice(false) {
+        composeRule.openMachinesSettings()
         composeRule.onNodeWithTag(USE_THIS_DEVICE_TAG).assertIsOff()
         composeRule.onNode(localRow).assertDoesNotExist()
 
@@ -77,13 +89,22 @@ class MainActivityTest {
     }
 
     @Test
-    fun showsMachinesScreen() {
-        composeRule.onNodeWithText(text(R.string.machines_title)).assertIsDisplayed()
+    fun withoutASpaceShowsTheMessageWithPanelAndStatusBar() {
+        composeRule.onNodeWithTag(NO_SPACE_MESSAGE_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(NO_SPACE_MESSAGE_TAG).assertTextEquals("No space open. Make one (Ctrl+Shift+N).")
+        composeRule.onNodeWithTag(PanelTags.SETTINGS).assertIsDisplayed()
+        composeRule.onNodeWithTag(StatusBarTags.BAR).assertIsDisplayed()
+        composeRule.onNodeWithTag(StatusBarTags.AGENTS).assertIsDisplayed()
+        composeRule.onNodeWithTag(StatusBarTags.BRANCH).assertDoesNotExist()
+        // The machines' configuration is no longer in its place: it is in Settings.
+        composeRule.onNodeWithText(text(R.string.machines_title)).assertDoesNotExist()
+        composeRule.openMachinesSettings()
         composeRule.onNodeWithText(text(R.string.key_title)).assertIsDisplayed()
     }
 
     @Test
     fun localMachineIsListedWithItsFixedEndpointAndCannotBeEdited() = withThisDevice(true) {
+        composeRule.openMachinesSettings()
         // The side panel lists the machine too: the card of the machines' configuration is the one checked.
         composeRule.onNode(localRow).assertIsDisplayed()
         composeRule.onNodeWithText(
@@ -100,6 +121,7 @@ class MainActivityTest {
 
     @Test
     fun setupDialogShowsTheCommandWithTheAppKey() = withThisDevice(true) {
+        composeRule.openMachinesSettings()
         composeRule.onNodeWithText(text(R.string.local_setup)).performClick()
         composeRule.onNodeWithText(text(R.string.local_setup_title)).assertIsDisplayed()
         val key = container.keys.publicKey(SshKeyStore.DEFAULT_ALIAS)
@@ -114,6 +136,7 @@ class MainActivityTest {
     @Test
     fun addsAndRemovesAMachineWithPassword() {
         val name = "ui-test-machine"
+        composeRule.openMachinesSettings()
         composeRule.onNodeWithText(text(R.string.machine_add)).performClick()
         composeRule.onNodeWithText(text(R.string.field_name)).performTextInput(name)
         composeRule.onNodeWithText(text(R.string.field_host)).performTextInput("192.0.2.1")
@@ -143,7 +166,7 @@ class MainActivityTest {
         composeRule.onNodeWithTag(SettingsTags.WINDOW).assertIsDisplayed()
         composeRule.onNodeWithTag(SettingsSection.MACHINES.tag).assertIsSelected()
         val inSettings = hasAnyAncestor(hasTestTag(SettingsTags.CONTENT))
-        // Without an open machine the configuration is under the window: only the one in it is composed.
+        // Without an open machine the window shows the message: the only configuration is the one in Settings.
         composeRule.onAllNodesWithText(text(R.string.key_title)).assertCountEquals(1)
         composeRule.onNode(hasText(text(R.string.key_title)) and inSettings).assertIsDisplayed()
 
@@ -172,7 +195,7 @@ class MainActivityTest {
         instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE, 0))
         composeRule.waitForIdle()
         composeRule.onNodeWithTag(SettingsTags.WINDOW).assertDoesNotExist()
-        composeRule.onNodeWithText(text(R.string.machines_title)).assertIsDisplayed()
+        composeRule.onNodeWithTag(NO_SPACE_MESSAGE_TAG).assertIsDisplayed()
     }
 
     @Test
@@ -181,7 +204,7 @@ class MainActivityTest {
         composeRule.onNodeWithTag(SettingsTags.WINDOW).assertIsDisplayed()
         composeRule.onNodeWithTag(SettingsTags.CLOSE).performClick()
         composeRule.onNodeWithTag(SettingsTags.WINDOW).assertDoesNotExist()
-        composeRule.onNodeWithText(text(R.string.key_title)).assertIsDisplayed()
+        composeRule.onNodeWithTag(NO_SPACE_MESSAGE_TAG).assertIsDisplayed()
     }
 
     private companion object {

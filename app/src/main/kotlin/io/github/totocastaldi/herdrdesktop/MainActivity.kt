@@ -38,11 +38,13 @@ import io.github.totocastaldi.herdrdesktop.agents.PaneFocus
 import io.github.totocastaldi.herdrdesktop.agents.PeekRequest
 import io.github.totocastaldi.herdrdesktop.agents.WindowSelect
 import io.github.totocastaldi.herdrdesktop.keyboard.KeyboardLink
+import io.github.totocastaldi.herdrdesktop.keyboard.Shortcut
 import io.github.totocastaldi.herdrdesktop.keyboard.WindowKeyboard
 import io.github.totocastaldi.herdrdesktop.keyboard.rememberWindowKeyboard
 import io.github.totocastaldi.herdrdesktop.keyboard.shortcuts
 import io.github.totocastaldi.herdrdesktop.machines.LocalNetworkPermissionRequest
 import io.github.totocastaldi.herdrdesktop.machines.MachinesScreen
+import io.github.totocastaldi.herdrdesktop.panel.MachineGroup
 import io.github.totocastaldi.herdrdesktop.panel.PanelControl
 import io.github.totocastaldi.herdrdesktop.panel.PanelFrame
 import io.github.totocastaldi.herdrdesktop.panel.PanelPrefs
@@ -55,7 +57,11 @@ import io.github.totocastaldi.herdrdesktop.panel.rememberSpaceGroups
 import io.github.totocastaldi.herdrdesktop.settings.SettingsDialog
 import io.github.totocastaldi.herdrdesktop.settings.SettingsSection
 import io.github.totocastaldi.herdrdesktop.workspace.AgentRequests
+import io.github.totocastaldi.herdrdesktop.workspace.NewSpaceTarget
+import io.github.totocastaldi.herdrdesktop.workspace.NoSpaceContent
 import io.github.totocastaldi.herdrdesktop.workspace.ScreenReports
+import io.github.totocastaldi.herdrdesktop.workspace.StatusBarModel
+import io.github.totocastaldi.herdrdesktop.workspace.StatusLink
 import io.github.totocastaldi.herdrdesktop.workspace.WindowOptions
 import io.github.totocastaldi.herdrdesktop.workspace.WorkspaceScreen
 import io.github.totocastaldi.herdrdesktop.workspace.workspaceActions
@@ -68,7 +74,7 @@ import kotlinx.coroutines.launch
  * handled by Compose without recreating it.
  */
 class MainActivity : ComponentActivity() {
-    /** The window's shortcuts, for the keys that no focused node takes (for example on the machines screen). */
+    /** The window's shortcuts, for the keys that no focused node takes (for example while no space is shown). */
     private var keyboard: WindowKeyboard? = null
 
     /** This window for the agents' commands (REQ-AGT-003). */
@@ -160,8 +166,11 @@ class MainActivity : ComponentActivity() {
             actionsOf = { workspaceActions(container.workspaces, it) }
         )
         AgentShortcuts(container, view, keyboard.link)
+        val groups = rememberSpaceGroups(container)
+        val noSpace = noSpaceTarget(groups, view)
+        NoSpaceShortcut(keyboard.link, view, noSpace.target, spaces.onCreate)
         val slots = PanelSlots(
-            spaces = { SpacesSection(rememberSpaceGroups(container), view.selected, spaces) },
+            spaces = { SpacesSection(groups, view.selected, spaces) },
             agents = {
                 AgentSidebar(
                     container,
@@ -171,7 +180,7 @@ class MainActivity : ComponentActivity() {
                     Modifier.focusRequester(keyboard.sidebarRequester)
                 )
             }
-        ) { Shown(container, view, keyboard.link) }
+        ) { Shown(container, view, keyboard.link, noSpace.machineName) }
         Box(Modifier.fillMaxSize().shortcuts(keyboard)) {
             PanelFrame(PanelControl(keyboard.sidebar, keyboard::showSidebar, layout), {
                 view.showSettings = true
@@ -185,18 +194,20 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * At the right of the panel: the open machine's selected space, or the machines' configuration while no
-     * machine is open. The settings window does not replace it, so tabs and terminals stay as they were.
+     * At the right of the panel: the open machine's selected space, or the message that no space is open while no
+     * machine is open (REQ-WS-001), with the status bar naming [noSpaceMachine]. The settings window does not
+     * replace it, so tabs and terminals stay as they were.
      */
     @Composable
-    private fun Shown(container: AppContainer, view: WindowView, keyboard: KeyboardLink) {
+    private fun Shown(container: AppContainer, view: WindowView, keyboard: KeyboardLink, noSpaceMachine: String?) {
         val open = view.openMachine
         if (open == null) {
-            // One configuration at a time: the settings window, open over it, has the same one.
-            if (!view.showSettings) MachinesScreen(container, onOpen = view::show)
+            val machineIds = container.machines.machines.collectAsState().value.map { it.id }
+            val agents = StatusBarModel.agentCount(machineIds, container.agents.agents.collectAsState().value)
+            NoSpaceContent(noSpaceMachine, StatusLink(agents))
             return
         }
-        val window = WindowOptions(keyboard = keyboard)
+        val window = WindowOptions(keyboard = keyboard, noSpaceMachine = noSpaceMachine)
         val agents = AgentRequests(
             view.focus,
             view.peek,
@@ -204,7 +215,7 @@ class MainActivity : ComponentActivity() {
             ScreenReports(
                 onSpace = {
                     agentWindow.selectedSpace = it
-                    view.shownSpace = it
+                    view.reportSpace(it)
                 },
                 onTerminal = { view.current = it?.let { address -> AgentKey(open, address) } }
             ),
@@ -245,6 +256,40 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** Wait after the last change of the panel's size before saving it, so that a drag is saved once. */
         private const val SAVE_DELAY_MILLIS = 300L
+    }
+}
+
+/**
+ * Without a space shown, the machine where Ctrl+Shift+N creates one ([target], none when no machine is connected)
+ * and the name of the machine the status bar shows: the one of the last space shown, otherwise the target.
+ */
+private class NoSpaceTarget(val target: String?, val machineName: String?)
+
+private fun noSpaceTarget(groups: List<MachineGroup>, view: WindowView): NoSpaceTarget {
+    val ids = groups.map { it.machine.id }
+    val target = NewSpaceTarget.choose(
+        view.lastMachine,
+        ids,
+        groups.filter {
+            it.canCreate
+        }.map { it.machine.id }.toSet()
+    )
+    val named = view.lastMachine?.takeIf { it in ids } ?: target
+    return NoSpaceTarget(target, groups.firstOrNull { it.machine.id == named }?.machine?.name)
+}
+
+/**
+ * Ctrl+Shift+N while the window shows no space creates one on [target] and shows it once the core has it; with no
+ * connected machine it does nothing (REQ-WS-001). With a space shown, the machine's screen creates it.
+ */
+@Composable
+private fun NoSpaceShortcut(keyboard: KeyboardLink, view: WindowView, target: String?, onCreate: (String) -> Unit) {
+    val machine by rememberUpdatedState(target)
+    val create by rememberUpdatedState(onCreate)
+    LaunchedEffect(keyboard) {
+        keyboard.shortcuts.collect { shortcut ->
+            if (shortcut == Shortcut.NEW_SPACE && !view.showsSpace) machine?.let(create)
+        }
     }
 }
 

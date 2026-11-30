@@ -92,6 +92,7 @@ class CoreInstallE2ETest {
         val intent = Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val options = display?.let { ActivityOptions.makeBasic().setLaunchDisplayId(it).toBundle() }
         scenario = ActivityScenario.launch(intent, options)
+        composeRule.openMachinesSettings()
         val target = addMachine()
         when (case) {
             "install" -> install(target)

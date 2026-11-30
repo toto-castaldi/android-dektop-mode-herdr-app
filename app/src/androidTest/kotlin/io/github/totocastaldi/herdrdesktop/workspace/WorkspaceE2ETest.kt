@@ -34,6 +34,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceCodec
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceNames
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
 import io.github.totocastaldi.herdrdesktop.machines.machineRowTag
+import io.github.totocastaldi.herdrdesktop.openMachinesSettings
 import io.github.totocastaldi.herdrdesktop.panel.PanelTags
 import io.github.totocastaldi.herdrdesktop.panel.newSpaceTag
 import io.github.totocastaldi.herdrdesktop.panel.spaceTag
@@ -218,6 +219,7 @@ class WorkspaceE2ETest {
     }
 
     private fun open() {
+        rule.openMachinesSettings()
         rule.onNode(
             hasText(text(R.string.machine_open)) and hasAnyAncestor(hasAnyDescendant(hasText(NAME)))
         ).performClick()

@@ -17,16 +17,24 @@ import io.github.totocastaldi.herdrdesktop.panel.SpaceSelection
 
 /**
  * What one window shows next to its side panel (REQ-WS-004): the machine open in it ([openMachine], null for
- * none, then the machines' configuration takes its place), whether the settings window is open over it
+ * none, then the message that no space is open takes its place, REQ-WS-001), the machine of the last space it
+ * showed ([lastMachine]), whether the settings window is open over it
  * ([showSettings], the panel's Settings command) and the requests of the panel and of the agents' commands for
  * the open machine's screen.
  */
-class WindowView(machine: MutableState<String?>, settings: MutableState<Boolean>) {
+class WindowView(machine: MutableState<String?>, settings: MutableState<Boolean>, last: MutableState<String?>) {
     var openMachine by machine
     var showSettings by settings
+    var lastMachine by last
+        private set
 
     /** The space the open machine's screen shows, as it reports it. */
     var shownSpace by mutableStateOf<String?>(null)
+        private set
+
+    /** Whether the window shows a space: otherwise Ctrl+Shift+N chooses the machine itself (REQ-WS-001). */
+    val showsSpace: Boolean
+        get() = openMachine != null && shownSpace != null
     var focus by mutableStateOf<PaneFocus?>(null)
     var peek by mutableStateOf<PeekRequest?>(null)
     var select by mutableStateOf<WindowSelect?>(null)
@@ -44,6 +52,12 @@ class WindowView(machine: MutableState<String?>, settings: MutableState<Boolean>
             val open = openMachine
             return if (open != null) shownSpace?.let { SpaceSelection(open, it) } else null
         }
+
+    /** The open machine's screen shows space [spaceId] (none when null). */
+    fun reportSpace(spaceId: String?) {
+        shownSpace = spaceId
+        if (spaceId != null) lastMachine = openMachine
+    }
 
     /** Brings an agent's pane to the front, on its machine. */
     fun focus(request: PaneFocus) {
@@ -72,17 +86,18 @@ class WindowView(machine: MutableState<String?>, settings: MutableState<Boolean>
     }
 }
 
-/** The window's view; machine and settings window survive the window's saved state. */
+/** The window's view; machine, settings window and last machine shown survive the window's saved state. */
 @Composable
 fun rememberWindowView(): WindowView {
     val machine = rememberSaveable { mutableStateOf<String?>(null) }
     val settings = rememberSaveable { mutableStateOf(false) }
-    return remember { WindowView(machine, settings) }
+    val last = rememberSaveable { mutableStateOf<String?>(null) }
+    return remember { WindowView(machine, settings, last) }
 }
 
 /**
  * When the open machine leaves the list (the local one after "Use this device" is disabled, REQ-CONN-002),
- * the window shows a connected machine, or the machines' configuration if none is connected.
+ * the window shows a connected machine, or no machine (the message that no space is open) if none is connected.
  */
 @Composable
 fun LeaveHiddenMachine(container: AppContainer, view: WindowView) {
