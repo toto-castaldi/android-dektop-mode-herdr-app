@@ -1,0 +1,32 @@
+{
+  "id": "US-030",
+  "title": "Puntatore a doppia freccia sui divisori dei pane",
+  "version": "v0.2.0",
+  "epic": "EPIC-005",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-DM-003",
+    "REQ-WS-002"
+  ],
+  "design_references": [
+    "design/context",
+    "design/test-strategy"
+  ],
+  "description": "Come utente in Desktop Mode voglio che, quando porto il mouse su un divisore tra due pane di una tab per ridimensionarli, il puntatore diventi una doppia freccia come sui divisori del pannello laterale, così capisco che posso trascinare e in quale direzione.",
+  "acceptance_criteria": [
+    "Sopra il divisore tra due pane uno sopra l'altro (divisione in basso, il divisore si sposta in verticale) il puntatore diventa la doppia freccia su e giù (TYPE_VERTICAL_DOUBLE_ARROW).",
+    "Sopra il divisore tra due pane affiancati (divisione a destra, il divisore si sposta in orizzontale) il puntatore diventa la doppia freccia sinistra e destra (TYPE_HORIZONTAL_DOUBLE_ARROW).",
+    "La doppia freccia resta per tutto il trascinamento, anche se il puntatore esce dall'area del divisore; fuori dal divisore e a trascinamento finito il puntatore torna quello di prima. Vale per divisori annidati e per tab con più di due pane.",
+    "Il comportamento dei divisori del pannello laterale e i pesi scritti nel documento a fine trascinamento non cambiano.",
+    "design/context.md descrive il puntatore sui divisori dei pane.",
+    "Test strumentale sul Pixel 11 Pro per il puntatore sui due tipi di divisore, o, se il puntatore non è osservabile in un test, una verifica manuale descritta nell'outcome; i test esistenti restano verdi.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con il mouse e un herdr-core reale, in una tab divisa a destra e in basso."
+  ],
+  "remarks": [
+    "Richiesta dall'utente il 2026-11-30: sui divisori del pannello laterale il puntatore è già la doppia freccia (PanelFrame), su quelli dei pane no."
+  ]
+}
