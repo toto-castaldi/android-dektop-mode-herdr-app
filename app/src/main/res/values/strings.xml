@@ -145,7 +145,7 @@
     <string name="workspace_spaces">Spaces</string>
     <string name="workspace_new_space">New space</string>
     <string name="workspace_new_tab">+ Tab</string>
-    <string name="workspace_no_spaces">No spaces on this machine. Create the first one with + next to the machine in the side panel.</string>
+    <string name="no_space_open">No space open. Make one (Ctrl+Shift+N).</string>
     <string name="workspace_no_tabs">No tabs in this space. Create one with \"+ Tab\".</string>
     <string name="workspace_rename">Rename</string>
     <string name="workspace_rename_hint">Leave empty to use the folder name</string>
