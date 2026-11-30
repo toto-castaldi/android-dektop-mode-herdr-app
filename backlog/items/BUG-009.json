@@ -6,7 +6,8 @@
   "module": "MOD-003",
   "type": "Bug",
   "priority": "P1",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "fix/BUG-009-altgr-tastiera-italiana",
   "dependencies": [],
   "requirements": [
     "REQ-DM-002"
