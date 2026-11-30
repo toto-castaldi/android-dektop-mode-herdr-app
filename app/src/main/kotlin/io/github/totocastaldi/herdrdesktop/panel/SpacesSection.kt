@@ -29,9 +29,11 @@ import io.github.totocastaldi.herdrdesktop.machines.statusColor
 import io.github.totocastaldi.herdrdesktop.machines.statusText
 import io.github.totocastaldi.herdrdesktop.workspace.Entry
 import io.github.totocastaldi.herdrdesktop.workspace.EntryModel
+import io.github.totocastaldi.herdrdesktop.workspace.LocalConfirmClose
 import io.github.totocastaldi.herdrdesktop.workspace.Prompt
 import io.github.totocastaldi.herdrdesktop.workspace.PromptDialog
 import io.github.totocastaldi.herdrdesktop.workspace.WorkspaceActions
+import io.github.totocastaldi.herdrdesktop.workspace.askOrClose
 
 /** Test tag of space [index] of machine [machineId] in the panel. */
 fun spaceTag(machineId: String, index: Int) = "space-$machineId-$index"
@@ -62,6 +64,7 @@ class SpacesCallbacks(
 @Composable
 fun SpacesSection(groups: List<MachineGroup>, selected: SpaceSelection?, callbacks: SpacesCallbacks) {
     var prompt by remember { mutableStateOf<Pair<WorkspaceActions, Prompt>?>(null) }
+    val confirm = LocalConfirmClose.current
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -72,7 +75,7 @@ fun SpacesSection(groups: List<MachineGroup>, selected: SpaceSelection?, callbac
             items(group.spaces, key = { "space-$id-${it.space.id}" }) { item ->
                 val actions = callbacks.actionsOf(id)
                 val space = item.space
-                val ask = { p: Prompt -> prompt = actions to p }
+                val ask = { p: Prompt -> askOrClose(p, confirm, actions) { prompt = actions to it } }
                 Entry(
                     EntryModel(item.label, selected == SpaceSelection(id, space.id), spaceTag(id, item.index), true),
                     onClick = { callbacks.onSelect(SpaceSelection(id, space.id)) },

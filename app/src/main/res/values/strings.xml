@@ -197,6 +197,9 @@
     <string name="panel_settings">Settings</string>
     <string name="settings_title">Settings</string>
     <string name="settings_close">Close the settings</string>
+    <string name="general_title">General</string>
+    <string name="confirm_close">Confirm before closing spaces, tabs and panes</string>
+    <string name="confirm_close_text">Ask before a space, a tab or a pane is closed and its terminals ended on the core.</string>
     <string name="panel_new_space">New space on %1$s</string>
     <string name="peek_title">Peek · %1$s · %2$s</string>
     <string name="peek_keep">Keep as tab</string>
