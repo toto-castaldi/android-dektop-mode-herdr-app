@@ -5,7 +5,7 @@
   "epic": "EPIC-001",
   "type": "Task",
   "priority": "P2",
-  "status": "Blocked",
+  "status": "In Progress",
   "branch": "task/TEC-013-togliere-indirizzi-server",
   "dependencies": [],
   "description": "Il repository è open source: negli outcome di BUG-001 e US-001 e nel report di SPIKE-003 restano indirizzi IP delle macchine di sviluppo (rete Tailscale e LAN). Vanno sostituiti dal solo nome della macchina o da una descrizione generica, senza cambiare il senso delle verifiche registrate.",
@@ -18,6 +18,5 @@
   "remarks": [
     "Richiesta dall'utente il 2026-11-30, cambio di scope di v0.2.0 concordato con l'utente. Solo i file attuali: la storia git (commit e tag v0.1.0) resta com'è, per scelta dell'utente.",
     "La CLI non ha un comando per cambiare l'outcome di un item Done (edit non lo prevede): l'item deve trovare il modo previsto dal processo (per esempio reopen e done con outcome corretto, verificando che la data di completamento non cambi, oppure un'estensione della CLI) e, se serve, proporlo all'utente prima di farlo."
-  ],
-  "blocked_by": "Attende una nuova versione del template che permetta di correggere l'outcome di un item Done senza cambiarne la data; poi si adotta con update-template"
+  ]
 }
