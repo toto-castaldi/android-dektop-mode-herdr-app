@@ -3,13 +3,16 @@ package io.github.totocastaldi.herdrdesktop.agents
 import android.app.ActivityOptions
 import android.content.Intent
 import android.view.KeyCharacterMap
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -32,6 +35,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceClient
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceCodec
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
 import io.github.totocastaldi.herdrdesktop.panel.newSpaceTag
+import io.github.totocastaldi.herdrdesktop.panel.spaceTag
 import io.github.totocastaldi.herdrdesktop.workspace.E2eSpaces
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -263,6 +267,71 @@ class AgentsE2ETest {
         assertEquals("live", stateOf(target, child))
         assertEquals(desktopBefore, desktopVersion(target))
         step()
+    }
+
+    /**
+     * The panel highlights the space shown together with the agent of the focused pane, or the one in peek, and
+     * only the space for a shell (REQ-WS-004), following the focus, the peek and the agent's exit.
+     */
+    @Test
+    fun panelHighlightsTheSpaceShownAndTheCurrentAgent() {
+        assumeTrue("agHost and agUser not given", host != null && user != null)
+        val target = connect()
+        val before = workspaceOf(target).spaces.map { it.id }.toSet()
+        rule.onNodeWithTag(newSpaceTag(target.id)).performClick()
+        awaitWorkspace(target) { ws -> ws.spaces.any { it.id !in before } }
+        val spaceId = workspaceOf(target).spaces.first { it.id !in before }.id
+        fun tabOf() = checkNotNull(workspaceOf(target).space(spaceId)).tabs.single()
+        fun spaceRow() =
+            rule.onNodeWithTag(spaceTag(target.id, workspaceOf(target).spaces.indexOfFirst { it.id == spaceId }))
+        val tab = tabOf()
+        val agent = tab.terminals.single()
+        val agentPane = PaneLayout.leaves(tab.root).single().id
+
+        // The shell of the pane becomes an agent: space and agent are highlighted together.
+        val line = "${osc("state=working:app=e2e-highlight")}; read _"
+        send(target, agent, "sh -c \"$line\"")
+        awaitRow(target, agent, AgentState.WORKING)
+        rule.waitUntil(TIMEOUT_MILLIS) { isSelected(tag(target, agent)) }
+        spaceRow().assertIsSelected()
+        step()
+
+        // A shell in a second pane takes the focus: only the space stays highlighted.
+        rule.onNodeWithTag("split-right-$agentPane").performClick()
+        awaitWorkspace(target) { tabOf().terminals.size == 2 }
+        rule.waitUntil(TIMEOUT_MILLIS) { !isSelected(tag(target, agent)) }
+        spaceRow().assertIsSelected()
+        step()
+
+        // Back on the agent's pane.
+        rule.onNodeWithTag("pane-$agentPane").performClick()
+        rule.waitUntil(TIMEOUT_MILLIS) { isSelected(tag(target, agent)) }
+        step()
+
+        // A worker in peek is highlighted in place of the agent of the pane; closing the peek goes back to it.
+        val child = startWorker(target, agent, "${osc("state=blocked:app=e2e-highlight-peek")}; sleep 600")
+            .also { worker = it }
+        awaitRow(target, child, AgentState.BLOCKED)
+        rule.onNodeWithTag(tag(target, child)).performClick()
+        rule.onNodeWithTag("peek").assertExists()
+        rule.waitUntil(TIMEOUT_MILLIS) { isSelected(tag(target, child)) && !isSelected(tag(target, agent)) }
+        spaceRow().assertIsSelected()
+        step()
+        rule.onNodeWithTag("peek-close").performClick()
+        rule.waitUntil(TIMEOUT_MILLIS) { isSelected(tag(target, agent)) && !isSelected(tag(target, child)) }
+        step()
+
+        // The agent exits and its terminal is a shell again: no agent is highlighted, the space still is.
+        send(target, agent, "x")
+        rule.waitUntil(TIMEOUT_MILLIS) { rule.onAllNodesWithTag(tag(target, agent)).fetchSemanticsNodes().isEmpty() }
+        assertTrue(!isSelected(tag(target, child)))
+        spaceRow().assertIsSelected()
+        step()
+    }
+
+    /** Whether the node with [tag] exists and is marked as selected. */
+    private fun isSelected(tag: String) = rule.onAllNodesWithTag(tag).fetchSemanticsNodes().any {
+        it.config.getOrElseNullable(SemanticsProperties.Selected) { null } == true
     }
 
     private fun connect(): Machine {

@@ -26,11 +26,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -138,6 +141,7 @@ internal fun Entry(
         // Only the label selects: the menu button next to it must not.
         Row(
             (if (model.bounded) Modifier.weight(1f) else Modifier.widthIn(max = MAX_TAB_WIDTH))
+                .semantics { selected = model.selected }
                 .clickable(onClick = onClick)
                 .testTag(model.tag)
                 .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
@@ -171,9 +175,14 @@ internal fun rememberTabView(terminals: AgentSnapshot?): TabView {
     return TabView(focusedPanes) { s, t -> TabTitles.of(t, s.tabs.indexOf(t), focusedPanes[t.id], terminals) }
 }
 
-/** Tells [reports] the terminal the keyboard is in: the one in [peek], otherwise the focused pane's of [tab]. */
+/**
+ * Tells [reports] the terminal the keyboard is in: the one in [peek], otherwise the focused pane's of [tab]; none
+ * once the space's content leaves the screen (machine loading or unreachable).
+ */
 @Composable
 internal fun ReportKeyboardTerminal(peek: PeekRequest?, tab: Tab?, tabs: TabView, reports: ScreenReports) {
     val terminal = peek?.address ?: tab?.let { TabTitles.activeLeaf(it, tabs.focusedPanes[it.id]) }?.terminal
-    LaunchedEffect(terminal) { reports.onTerminal(terminal) }
+    val latest by rememberUpdatedState(reports)
+    LaunchedEffect(terminal) { latest.onTerminal(terminal) }
+    DisposableEffect(Unit) { onDispose { latest.onTerminal(null) } }
 }

@@ -80,4 +80,33 @@ class AgentRowsTest {
         assertNull(focus)
         assertEquals("b" to "t9", peek?.let { it.machineId to it.address })
     }
+
+    @Test
+    fun theAgentOfTheFocusedPaneIsHighlighted() {
+        assertEquals(AgentKey("a", "t1"), AgentRows.highlighted(rows, AgentKey("a", "t1")))
+    }
+
+    @Test
+    fun aShellHighlightsNoAgent() {
+        assertNull(AgentRows.highlighted(rows, AgentKey("a", "shell")))
+        assertNull(AgentRows.highlighted(rows, null))
+    }
+
+    @Test
+    fun theAgentInPeekIsHighlightedEvenWithoutAPane() {
+        // The window reports the peek's terminal in place of the focused pane's while the peek is open.
+        assertEquals(AgentKey("b", "t9"), AgentRows.highlighted(rows, AgentKey("b", "t9")))
+    }
+
+    @Test
+    fun theSameAddressOnAnotherMachineIsNotHighlighted() {
+        assertNull(AgentRows.highlighted(rows, AgentKey("b", "t1")))
+        assertNull(AgentRows.highlighted(rows, AgentKey("c", "t9")))
+    }
+
+    @Test
+    fun anAgentThatExitedIsNoLongerHighlighted() {
+        val left = AgentRows.of(machines, mapOf("a" to listOf(agent("a", "t2"))), states)
+        assertNull(AgentRows.highlighted(left, AgentKey("a", "t1")))
+    }
 }
