@@ -1,0 +1,33 @@
+{
+  "id": "US-029",
+  "title": "Il pannello laterale evidenzia insieme lo spazio e l'agente corrente",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-WS-004",
+    "REQ-AGT-001"
+  ],
+  "design_references": [
+    "design/context",
+    "design/integrations",
+    "design/test-strategy"
+  ],
+  "description": "Come utente in Desktop Mode voglio vedere nel pannello laterale, a colpo d'occhio, sia lo spazio in cui sono sia l'agente su cui sto lavorando: quando il pane con il focus è di un agente sono evidenziati lo spazio e l'agente, quando non lo è è evidenziata solo la riga dello spazio.",
+  "acceptance_criteria": [
+    "Quando il pane con il focus della tab mostrata è il terminale di un agente elencato nella sezione Agents, sono evidenziate insieme la riga dello spazio mostrato nella sezione Spaces e la riga di quell'agente nella sezione Agents.",
+    "Quando il pane con il focus non è di un agente elencato (per esempio una shell), è evidenziata solo la riga dello spazio mostrato e nessuna riga della sezione Agents.",
+    "Con un agente aperto in peek sono evidenziati l'agente in peek e lo spazio mostrato sotto; chiudendo il peek l'evidenziazione torna all'agente del pane con il focus, se c'è.",
+    "L'evidenziazione segue in tempo reale il cambio di focus tra i pane, di tab e di spazio, la selezione di un agente con clic o con Alt+Su/Alt+Giù, e l'uscita di un agente; l'evidenziazione è distinta dal focus da tastiera della sezione Agents e non cambia lo stato sul core.",
+    "design/context.md descrive l'evidenziazione del pannello laterale.",
+    "Test unitari per la scelta delle righe evidenziate (agente nel pane con il focus, shell, peek, agente in un'altra macchina); test strumentale sul Pixel 11 Pro per l'evidenziazione; i test esistenti restano verdi.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con un herdr-core reale: passando tra un pane con Claude Code e un pane con una shell, e aprendo un agente in peek, si evidenziano le righe attese."
+  ],
+  "remarks": [
+    "Richiesta dall'utente il 2026-11-30: oggi il pannello evidenzia solo lo spazio mostrato e nessuna riga della sezione Agents."
+  ]
+}
