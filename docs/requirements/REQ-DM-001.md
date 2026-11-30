@@ -2,4 +2,4 @@
 
 **State:** Active
 
-In Android Desktop Mode, su un display esterno, l'app gira in una finestra ridimensionabile e massimizzabile e il layout si adatta a ogni dimensione senza riavviare l'attività né perdere lo stato. L'utente può aprire più finestre dell'app, ognuna con il proprio spazio. Spostare una finestra tra display, o cambiare la densità, conserva terminali e layout.
+In Android Desktop Mode, su un display esterno, l'app gira in una finestra ridimensionabile e massimizzabile e il layout si adatta a ogni dimensione senza riavviare l'attività né perdere lo stato. L'app ha una sola finestra: aprirla di nuovo mentre è già aperta riporta in primo piano quella finestra, con il suo stato. Spostare una finestra tra display, o cambiare la densità, conserva terminali e layout.

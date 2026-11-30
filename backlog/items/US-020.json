@@ -1,0 +1,29 @@
+{
+  "id": "US-020",
+  "title": "Una sola finestra dell'app, senza il comando New window",
+  "version": "v0.2.0",
+  "epic": "EPIC-005",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-DM-001"
+  ],
+  "design_references": [
+    "design/context",
+    "design/integrations",
+    "design/test-strategy"
+  ],
+  "description": "Il pulsante New window nella barra della finestra non serve all'utente: l'app passa a una sola finestra. Si toglie il pulsante e l'apertura di finestre in task separati (WindowTarget, FLAG_ACTIVITY_MULTIPLE_TASK).",
+  "acceptance_criteria": [
+    "La barra della finestra non mostra più il pulsante New window; la stringa workspace_new_window e WindowTarget sono rimossi dal codice.",
+    "L'app ha una sola finestra: aprirla di nuovo dal launcher o dalla taskbar mentre è già aperta riporta in primo piano la finestra esistente con macchina, spazio, tab e terminali invariati, verificato sul Pixel 11 Pro in Desktop Mode.",
+    "I test unitari e strumentali che aprono più finestre (WindowTargetTest, WindowsTest, WindowsE2ETest, WorkspaceContentTest) sono rimossi o adattati alla finestra unica e passano sul Pixel 11 Pro.",
+    "Il design (context.md e, dove parla di più finestre, integrations.md e test-strategy.md) descrive la finestra unica."
+  ],
+  "remarks": [
+    "Cambio di scope di v0.2.0 concordato con l'utente il 2026-11-30: niente più finestre multiple, REQ-DM-001 aggiornato."
+  ]
+}
