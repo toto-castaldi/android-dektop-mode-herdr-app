@@ -1,0 +1,33 @@
+{
+  "id": "US-021",
+  "title": "Settings al posto di Add machine, con la sezione Machines",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-WS-004",
+    "REQ-CONN-001"
+  ],
+  "design_references": [
+    "design/context",
+    "design/test-strategy"
+  ],
+  "description": "Come nell'app desktop Herdr, il comando \"+ Add machine\" in fondo al pannello laterale diventa \"Settings\", che apre una finestra modale delle impostazioni con un elenco di sezioni a sinistra e il contenuto a destra. Per ora c'è una sola sezione, Machines, con la gestione delle macchine così com'è implementata oggi (aggiunta, modifica, rimozione, collegamento, chiave), spostata nella finestra delle impostazioni.",
+  "acceptance_criteria": [
+    "In fondo al pannello laterale il comando \"+ Add machine\" è sostituito da \"Settings\" (con icona a ingranaggio); la stringa è una risorsa localizzabile.",
+    "Settings apre una finestra modale sopra la finestra dell'app con l'elenco delle sezioni a sinistra, che contiene solo Machines, selezionata, e a destra il contenuto della sezione.",
+    "La sezione Machines offre tutte le funzioni dell'attuale schermata delle macchine (elenco con stato, aggiunta, modifica, rimozione, collegamento, copia della chiave pubblica, permesso di rete locale) senza regressioni.",
+    "Chiudere la finestra delle impostazioni (pulsante di chiusura o Esc) riporta allo spazio mostrato prima, con tab e terminali invariati; Open su una macchina chiude le impostazioni e apre quella macchina nella finestra.",
+    "Senza una macchina aperta l'utente raggiunge comunque la configurazione delle macchine, e il design descrive come.",
+    "Test unitari o strumentali coprono l'apertura di Settings, la sezione Machines e la chiusura; i test esistenti che usano Add machine sono adattati e passano sul Pixel 11 Pro.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode: Settings apre la finestra, si aggiunge e rimuove una macchina dalla sezione Machines e la chiusura torna allo spazio.",
+    "design/context.md descrive il comando Settings e la finestra delle impostazioni al posto di \"+ Add machine\"."
+  ],
+  "remarks": [
+    "Cambio di scope di v0.2.0 concordato con l'utente il 2026-11-30. Riferimento visivo: la finestra Settings dell'app desktop Herdr (sezioni Look, Machines, Alerts, Updates, Privacy); in questa versione solo Machines."
+  ]
+}

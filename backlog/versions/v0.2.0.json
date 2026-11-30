@@ -7,6 +7,7 @@
     "2026-11-29: Aggiunto TEC-012 (interfaccia in inglese, risorse localizzabili, lingua bloccata), deciso dall'utente.",
     "2026-11-29: Aggiunta US-017 (pannello laterale con spazi di tutte le macchine e agenti), decisa dall'utente.",
     "2026-11-29: Aggiunto BUG agente duplicato nella sidebar con core che includono altre macchine, concordato con l'utente il 2026-11-29",
-    "2026-11-30: Aggiunto BUG-007 (test longTabNamesAreTruncated che fallisce sul Pixel), concordato con l'utente il 2026-11-30 prima della chiusura"
+    "2026-11-30: Aggiunto BUG-007 (test longTabNamesAreTruncated che fallisce sul Pixel), concordato con l'utente il 2026-11-30 prima della chiusura",
+    "2026-11-30: Aggiunto US-021: il comando Add machine del pannello laterale diventa Settings, una finestra delle impostazioni con la sola sezione Machines (REQ-WS-004 aggiornato)."
   ]
 }
