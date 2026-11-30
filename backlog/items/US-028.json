@@ -1,0 +1,32 @@
+{
+  "id": "US-028",
+  "title": "Ctrl+click su un link del terminale lo apre nel browser",
+  "version": "v0.2.0",
+  "epic": "EPIC-005",
+  "module": "MOD-003",
+  "type": "User Story",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-DM-003"
+  ],
+  "design_references": [
+    "design/terminal",
+    "design/security",
+    "design/test-strategy"
+  ],
+  "description": "Come utente in Desktop Mode voglio aprire nel browser i link stampati da un agente o da un programma nel terminale (per esempio un link a un modulo di supporto nell'output di Claude Code) con Ctrl+click, come nei terminali desktop, senza dover selezionare e copiare l'URL.",
+  "acceptance_criteria": [
+    "Ctrl+click su un hyperlink OSC 8 apre il suo URL nel browser predefinito di Android; Ctrl+click su un URL http o https scritto in chiaro nel testo (anche spezzato dal wrap su più righe) apre lo stesso URL, senza la punteggiatura finale che non ne fa parte.",
+    "Funziona anche quando il programma ha attivato il mouse reporting (per esempio Claude Code) e nel peek di un agente; con Ctrl premuto il click su un link non arriva al programma, mentre il click senza Ctrl e il click fuori da un link si comportano come oggi.",
+    "Con Ctrl premuto e il puntatore sopra un link il link è evidenziato (per esempio sottolineato) e il puntatore diventa la mano.",
+    "Si aprono solo URL con schema http o https; gli altri schemi (per esempio file:, intent:, javascript:) sono ignorati. Se nessuna app può aprire l'URL l'app mostra un messaggio in una risorsa stringa localizzabile e non si chiude.",
+    "design/terminal.md descrive il riconoscimento dei link e il gesto; design/security.md dice che l'apertura passa al browser con un Intent e che l'app non fa connessioni di rete per i link.",
+    "Test unitari per il riconoscimento degli URL nel testo (bordi, punteggiatura, wrap) e per la scelta tra OSC 8 e testo; test strumentale sul Pixel 11 Pro per il Ctrl+click; i test esistenti restano verdi.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con mouse e un herdr-core reale: un link OSC 8 e un URL in chiaro stampati in una shell e in Claude Code si aprono nel browser con Ctrl+click. Il logcat non contiene gli URL aperti né contenuto del terminale."
+  ],
+  "remarks": [
+    "Richiesta dall'utente il 2026-11-30 dopo uno screenshot di Claude Code con il link 'modulo Fairphone Support' non apribile."
+  ]
+}
