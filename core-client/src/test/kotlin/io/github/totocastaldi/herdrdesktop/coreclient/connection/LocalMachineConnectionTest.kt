@@ -75,6 +75,20 @@ class LocalMachineConnectionTest {
     }
 
     @Test
+    fun `hidden local machine is not connected`() = runTest {
+        val transport = LoopbackTransport(vmKey).apply { listening = true }
+        val manager = manager(transport)
+        repo.setLocalEnabled(false)
+
+        manager.connect(LocalMachine.ID)
+        advanceTimeBy(60_000)
+        runCurrent()
+
+        assertTrue(transport.targets.isEmpty())
+        assertEquals(MachineStatus.Disconnected, manager.status(LocalMachine.ID))
+    }
+
+    @Test
     fun `missing Linux Terminal stops without connecting`() = runTest {
         val transport = LoopbackTransport(vmKey)
         val manager = manager(transport, terminalInstalled = false)

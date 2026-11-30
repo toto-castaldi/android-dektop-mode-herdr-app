@@ -7,6 +7,8 @@
 
     <string name="machines_title">Machines</string>
     <string name="machine_add">Add machine</string>
+    <string name="use_this_device">Use this device</string>
+    <string name="use_this_device_text">Show the herdr-core in this device\'s Linux Terminal as the machine This device.</string>
     <string name="machine_edit">Edit</string>
     <string name="machine_remove">Remove</string>
     <string name="machine_connect">Connect</string>

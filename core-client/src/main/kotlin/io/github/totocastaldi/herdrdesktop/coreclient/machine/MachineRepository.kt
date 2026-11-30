@@ -7,15 +7,53 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** The saved machines, kept in memory and written to [store] on every change. */
+/** Persistence of the "Use this device" option, a local preference of the app (REQ-CONN-002). */
+interface LocalMachineOption {
+    fun load(): Boolean
+
+    fun save(enabled: Boolean)
+}
+
+/** The option kept only in memory: disabled, as at the first start. */
+class MemoryLocalMachineOption(private var enabled: Boolean = false) : LocalMachineOption {
+    override fun load() = enabled
+
+    override fun save(enabled: Boolean) {
+        this.enabled = enabled
+    }
+}
+
+/**
+ * The saved machines, kept in memory and written to [store] on every change. The local machine
+ * ([LocalMachine]) stays saved, with its confirmed host key, but [machines] and [get] show it only while the
+ * "Use this device" option ([option]) is enabled (REQ-CONN-002).
+ */
 class MachineRepository(
     private val store: MachineStore,
+    private val option: LocalMachineOption = MemoryLocalMachineOption(true),
     private val newId: () -> String = { UUID.randomUUID().toString() }
 ) {
     private val state = MutableStateFlow(store.load())
-    val machines: StateFlow<List<Machine>> = state.asStateFlow()
+    private val enabled = MutableStateFlow(option.load())
+    private val visible = MutableStateFlow(shown(state.value, enabled.value))
 
-    fun get(id: String): Machine? = state.value.firstOrNull { it.id == id }
+    /** The machines the app uses: all the saved ones, without the local machine while its option is disabled. */
+    val machines: StateFlow<List<Machine>> = visible.asStateFlow()
+
+    /** Whether the "Use this device" option is enabled. */
+    val localEnabled: StateFlow<Boolean> = enabled.asStateFlow()
+
+    fun get(id: String): Machine? = visible.value.firstOrNull { it.id == id }
+
+    /** Enables or disables the local machine, saving the option; the local machine's data are kept. */
+    fun setLocalEnabled(value: Boolean) {
+        synchronized(state) {
+            if (enabled.value == value) return
+            option.save(value)
+            enabled.value = value
+            visible.value = shown(state.value, value)
+        }
+    }
 
     fun add(name: String, host: String, port: Int, user: String, auth: MachineAuth): Machine {
         val machine = Machine(newId(), name.trim(), host.trim(), port, user.trim(), auth)
@@ -55,7 +93,7 @@ class MachineRepository(
      * gives it [name], the app's text for it, since the user cannot rename it (REQ-NFR-005).
      */
     fun ensureLocal(name: String) {
-        val local = get(LocalMachine.ID)
+        val local = state.value.firstOrNull { it.isLocal }
         when {
             local == null -> change { listOf(LocalMachine.create(name)) + it }
             local.name != name -> change { list -> list.map { if (it.isLocal) it.copy(name = name) else it } }
@@ -72,6 +110,12 @@ class MachineRepository(
     }
 
     private fun change(transform: (List<Machine>) -> List<Machine>) {
-        state.update { old -> transform(old).also { store.save(it) } }
+        synchronized(state) {
+            state.update { old -> transform(old).also { store.save(it) } }
+            visible.value = shown(state.value, enabled.value)
+        }
     }
+
+    private fun shown(all: List<Machine>, localEnabled: Boolean) =
+        if (localEnabled) all else all.filterNot { it.isLocal }
 }

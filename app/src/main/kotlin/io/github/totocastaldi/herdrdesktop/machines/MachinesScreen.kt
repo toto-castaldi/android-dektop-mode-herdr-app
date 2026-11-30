@@ -70,6 +70,8 @@ fun MachinesScreen(container: AppContainer, onOpen: (String) -> Unit, modifier: 
     Surface(modifier = modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp), Arrangement.spacedBy(16.dp)) {
             Header { editing = EditTarget(null) }
+            val useThisDevice by container.machines.localEnabled.collectAsState()
+            UseThisDevice(useThisDevice, container::setUseThisDevice)
             KeyCard(publicKey) {
                 scope.launch {
                     publicKey = withContext(Dispatchers.Default) { container.keys.generate(SshKeyStore.DEFAULT_ALIAS) }

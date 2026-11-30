@@ -1,7 +1,9 @@
 package io.github.totocastaldi.herdrdesktop
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -91,4 +93,20 @@ fun rememberWindowView(): WindowView {
     val settings = rememberSaveable { mutableStateOf(false) }
     val last = rememberSaveable { mutableStateOf<String?>(null) }
     return remember { WindowView(machine, settings, last) }
+}
+
+/**
+ * When the open machine leaves the list (the local one after "Use this device" is disabled, REQ-CONN-002),
+ * the window shows a connected machine, or no machine (the message that no space is open) if none is connected.
+ */
+@Composable
+fun LeaveHiddenMachine(container: AppContainer, view: WindowView) {
+    val machines by container.machines.machines.collectAsState()
+    val open = view.openMachine
+    LaunchedEffect(machines, open) {
+        if (open != null && machines.none { it.id == open }) {
+            val sessions = container.connections.sessions.value
+            view.openMachine = machines.firstOrNull { it.id in sessions }?.id
+        }
+    }
 }
