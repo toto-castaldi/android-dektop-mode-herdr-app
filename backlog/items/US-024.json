@@ -1,0 +1,33 @@
+{
+  "id": "US-024",
+  "title": "Icone nella barra di stato per macchina, branch git e numero di agenti",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "US-018"
+  ],
+  "requirements": [
+    "REQ-WS-005"
+  ],
+  "design_references": [
+    "design/context",
+    "design/test-strategy"
+  ],
+  "description": "Come utente in Desktop Mode voglio che la barra di stato non sia un semplice testo ma abbia la grafica dell'app desktop Herdr: un'icona di server con il nome della macchina su cui lavoro, un'icona di branch con il branch git del pane in primo piano e un pallino con il numero di agenti (es. '1 agent'), così da leggerla a colpo d'occhio.",
+  "acceptance_criteria": [
+    "La barra di stato mostra, da sinistra, un'icona di server seguita dal nome della macchina dello spazio aperto, un'icona di branch git seguita dal branch del pane in primo piano e un pallino seguito dal numero di agenti ('1 agent', 'N agents'), con spaziatura tra i gruppi come nello screenshot di riferimento.",
+    "Quando il branch non compare (fuori da un repository, git assente, errore) sparisce anche la sua icona, senza lasciare spazi vuoti; il comportamento di aggiornamento di macchina, branch e agenti resta quello di US-018.",
+    "Icone e testo usano colori tenui del tema dell'app e una dimensione coerente con l'altezza della barra; le icone sono vector drawable o icone Compose con licenza compatibile con Apache-2.0 e senza nuove dipendenze non necessarie.",
+    "Le icone hanno descrizioni per l'accessibilità (machine, git branch, agents) in risorse stringa inglesi localizzabili (REQ-NFR-005); il numero di agenti usa una plural resource.",
+    "Il test strumentale StatusBarTest è adattato (icone presenti, icona del branch assente senza branch) e passa sul Pixel 11 Pro; i test unitari della barra restano verdi.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con un herdr-core reale, con un pane dentro e uno fuori da un repository git, confrontando la barra con lo screenshot di riferimento.",
+    "design/context.md descrive le icone della barra di stato."
+  ],
+  "remarks": [
+    "Cambio di scope di v0.2.0 concordato con l'utente il 2026-11-30. Riferimento visivo: ~/tmp/screenshots/footbar-graphics.png (barra di stato dell'app desktop Herdr: icona server + walle, icona branch + main, pallino + 1 agent)."
+  ]
+}
