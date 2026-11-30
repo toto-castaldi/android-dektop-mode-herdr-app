@@ -6,7 +6,7 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "us/US-020-una-sola-finestra",
   "dependencies": [],
   "requirements": [
@@ -26,5 +26,8 @@
   ],
   "remarks": [
     "Cambio di scope di v0.2.0 concordato con l'utente il 2026-11-30: niente più finestre multiple, REQ-DM-001 aggiornato."
-  ]
+  ],
+  "outcome": "Tolti il pulsante New window, la stringa workspace_new_window, WindowTarget, MainActivity.windowIntent e initialSpace/onNewWindow di WindowOptions; MainActivity ha launchMode singleTask, quindi una sola istanza in un solo task. Gate verde (ktlintCheck, detekt, lintDebug, compileDebugKotlin, testDebugUnitTest, assembleDebug; compilati anche i test strumentali). Sul Pixel 11 Pro (install -r, am instrument -w con HerdrTestRunner): WindowsTest (avvio dal launcher ripetuto e con NEW_DOCUMENT|MULTIPLE_TASK: una sola finestra, stesso task, stessa istanza) e WorkspaceContentTest 11/11 verdi; WindowsE2ETest con winDisplay 2 (monitor LG) verde, con la parte su core reale saltata (serve la chiave di test workspace-e2e autorizzata su un core senza spazi, non disponibile). Verifica manuale in Desktop Mode sul monitor esterno con l'app collegata ai core reali (This device, crilin, walle): aperto lo spazio arturobot di walle con la sua tab claude-code, finestra minimizzata e riaperta da launcher (monkey), da am start con FLAG_ACTIVITY_NEW_DOCUMENT|MULTIPLE_TASK (il sistema risponde 'current task has been brought to the front') e dall'icona della taskbar: sempre lo stesso ActivityRecord nel task 464, con macchina, spazio, tab e terminale invariati (screenshot); nessun pulsante New window nella barra. WindowTargetTest e i test New window di WorkspaceContentTest rimossi; WindowsE2ETest riscritto per la riapertura dal launcher su core reale; SeparateWorkspaceE2ETest apre la finestra e seleziona lo spazio dal pannello (compilato, non eseguito con core). Design aggiornato (context, integrations, test-strategy, data-model), REQ-WS-004, REQ-WS-005, glossario e README allineati alla finestra unica. Logcat senza chiavi, password o contenuto dei terminali; nessuna nuova dipendenza.",
+  "changelog": "Removed: il comando New window; l'app ha una sola finestra e riaprirla la riporta in primo piano com'era",
+  "closed_at": "2026-11-30"
 }
