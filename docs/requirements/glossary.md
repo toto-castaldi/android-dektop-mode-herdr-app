@@ -4,7 +4,7 @@ Terms used consistently in requirements, backlog and code.
 
 - **herdr-core (core):** il runtime di Herdr che esegue terminali e agenti su una macchina e li tiene vivi quando i client si chiudono; espone un'API (OpenRPC, `hc schema`).
 - **hc:** la CLI di herdr-core (`hc run`, `hc ls`, `hc send`, …).
-- **Macchina:** un host configurato nell'app su cui gira un core: remota (raggiunta via SSH) o "This device" (il Linux Terminal).
+- **Macchina:** un host configurato nell'app su cui gira un core: remota (raggiunta via SSH) o "This device" (il Linux Terminal, se abilitata nelle impostazioni).
 - **Linux Terminal:** l'ambiente Linux (VM Debian) integrato in Android, in cui gira il core locale.
 - **Desktop Mode:** la modalità desktop di Android con finestre ridimensionabili su display esterno, tastiera e mouse.
 - **Spazio:** contenitore del lavoro su una macchina, di solito in un repository; contiene tab.

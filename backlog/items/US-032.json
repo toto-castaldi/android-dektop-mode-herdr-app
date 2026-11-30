@@ -1,0 +1,37 @@
+{
+  "id": "US-032",
+  "title": "Macchina This device opzionale, abilitata da un'opzione in Settings",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "US-021"
+  ],
+  "requirements": [
+    "REQ-CONN-002"
+  ],
+  "design_references": [
+    "design/context",
+    "design/data-model",
+    "design/integrations",
+    "design/configuration",
+    "design/test-strategy"
+  ],
+  "description": "Come utente che lavora soprattutto su core remoti voglio che la macchina \"This device\" (il core locale nel Linux Terminal) compaia solo se la abilito con un'opzione nella sezione Machines delle impostazioni, così elenco delle macchine e pannello laterale non mostrano una macchina che non uso.",
+  "acceptance_criteria": [
+    "La sezione Machines della finestra delle impostazioni ha l'opzione \"Use this device\" (testi in risorse stringa localizzabili), disabilitata al primo avvio e dopo l'aggiornamento dell'app.",
+    "Con l'opzione disabilitata \"This device\" non compare nell'elenco delle macchine, nel pannello laterale (spazi e agenti) né nella barra di stato, e l'app non tenta di collegarsi al core locale.",
+    "Abilitando l'opzione \"This device\" compare subito nell'elenco delle macchine con il suo stato e si può aprire come oggi, con le stesse spiegazioni se il Linux Terminal non è attivo o non è configurato.",
+    "Disabilitando l'opzione mentre il core locale è collegato o aperto in una finestra, l'app chiude i collegamenti a quel core e torna a una macchina remota o alla configurazione delle macchine, senza terminare terminali sul core.",
+    "L'opzione è una preferenza locale dell'app, ricordata tra un avvio e l'altro; cambiarla ha effetto subito, senza riavviare.",
+    "design/context.md, design/data-model.md, design/integrations.md e design/configuration.md descrivono l'opzione e la macchina This device opzionale.",
+    "Test unitari per l'elenco delle macchine con l'opzione abilitata e disabilitata e per il salvataggio della preferenza; test strumentale sul Pixel 11 Pro per l'opzione; i test esistenti che si aspettano This device sempre presente sono adattati e passano.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode: al primo avvio This device non compare; abilitando l'opzione compare e si apre il core locale nel Linux Terminal; disabilitandola scompare e la scelta resta dopo il riavvio dell'app."
+  ],
+  "remarks": [
+    "Richiesta dall'utente il 2026-11-30, scelte dell'utente: opzione nella sezione Machines, disabilitata di default, priorità P2."
+  ]
+}

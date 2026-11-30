@@ -46,6 +46,7 @@ La v0.2.0 rifinisce l'uso quotidiano emerso dal dogfooding di v0.1.0 sul Pixel 1
 - Chiusura di spazi, tab e pane senza conferma, salvo l'opzione di conferma delle chiusure abilitata nella sezione General delle impostazioni (REQ-WS-001, REQ-WS-004).
 - Apertura nel browser predefinito, con Ctrl+click, dei link stampati nel terminale: hyperlink OSC 8 e URL http/https nel testo (REQ-DM-003).
 - Chiusura automatica di uno spazio quando si chiude la sua ultima tab, a mano o per la fine del suo ultimo terminale (REQ-WS-001, REQ-WS-002).
+- Macchina "This device" opzionale, mostrata solo con l'opzione "Use this device" abilitata nella sezione Machines delle impostazioni (REQ-CONN-002).
 
 ### Out of scope for v0.2.0
 
