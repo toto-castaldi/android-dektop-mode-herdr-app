@@ -995,6 +995,12 @@ def apply_item_arguments(item: dict, args) -> None:
         if args.changelog and item.get("status") != "Done":
             raise BacklogError(f"{item['id']} is not Done: the changelog is set with done --changelog")
         item["changelog"] = changelog_entry(args.changelog) if args.changelog else ""
+    if getattr(args, "outcome", None) is not None:
+        if item.get("status") not in ("Done", "Dropped"):
+            raise BacklogError(f"{item['id']} is {item.get('status')}: only a Done or Dropped item has an outcome to correct")
+        if not args.outcome.strip():
+            raise BacklogError(f"{item['id']}: the outcome cannot be empty")
+        item["outcome"] = args.outcome
 
 
 def changelog_entry(value: str) -> str:
@@ -2151,6 +2157,10 @@ def add_item_options(parser: argparse.ArgumentParser, creating: bool) -> None:
     parser.add_argument("--remark", action="append", metavar="TEXT", help="free remark, repeatable; with edit the given list replaces the existing one")
     if not creating:
         parser.add_argument("--changelog", metavar="ENTRY", help="of a Done item: '<Added|Changed|Fixed|Removed>: <one line>'")
+        parser.add_argument(
+            "--outcome", metavar="TEXT",
+            help="correct the outcome (the reason, if Dropped) of a Done or Dropped item; status, version and closing date stay",
+        )
 
 
 COMPACT_HELP_INTRO = (

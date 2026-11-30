@@ -13,7 +13,7 @@ Rules: `docs/process/git.md` §3; read it first. `backlog` is `python3 .agents/t
 1. Identify the branch and the item. If the branch exists only on `origin` (for example when another clone pushed it, `docs/PROCESS-PARALLEL.md`), run `git fetch --prune origin` and use `git switch <branch>` to create the local tracking branch. For item branches, the item must be `Done` **on that branch** (`backlog show <ID>`, run on the branch). If not, stop and suggest `finish-task`.
 2. The working tree is clean.
 3. Show the user what will be merged (`git log --oneline main..<branch>`) if they have not seen it yet.
-4. On the branch, check the item's records (`outcome`, closing date) and run `backlog check`. If something is wrong, stop before merging: report it and fix it with a commit on the item branch (with parallel work, ask its worker), never inside the merge commit.
+4. On the branch, check the item's records (`outcome`, closing date) and run `backlog check`. If something is wrong, stop before merging: report it and fix it with a commit on the item branch (with parallel work, ask its worker), never inside the merge commit; a wrong outcome is corrected with `backlog edit --outcome` (`docs/process/backlog.md` §3).
 
 ## 2. Merge
 
