@@ -1,0 +1,36 @@
+{
+  "id": "US-033",
+  "title": "Barra in alto con le sole tab e pulsante Shortcuts nella barra di stato",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "US-023",
+    "US-024"
+  ],
+  "requirements": [
+    "REQ-WS-001",
+    "REQ-WS-005"
+  ],
+  "design_references": [
+    "design/context",
+    "design/terminal",
+    "design/test-strategy"
+  ],
+  "description": "Come nell'app desktop Herdr, voglio che in alto la parte principale della finestra mostri solo le tab dello spazio, senza la riga con il nome della macchina e il pulsante Shortcuts, così il terminale ha più spazio; il pulsante Shortcuts va a destra nella barra di stato, dove la macchina è già indicata.",
+  "acceptance_criteria": [
+    "In alto la parte principale della finestra mostra solo la barra delle tab dello spazio aperto: la riga con il nome della macchina e il pulsante Shortcuts non c'è più e il terminale guadagna la sua altezza, come nello screenshot di riferimento.",
+    "La barra di stato ha a destra il pulsante Shortcuts (testo in risorsa stringa localizzabile, stile tenue come il resto della barra), che apre il pannello di aiuto delle scorciatoie come oggi; Ctrl+Shift+/ continua ad aprirlo.",
+    "Macchina, branch e numero di agenti della barra di stato restano a sinistra, con le icone di US-024, e il pulsante resta visibile anche nella barra mostrata senza spazio aperto (US-023).",
+    "Gli stati senza tab pronte (caricamento, errore, core non disponibile) restano comprensibili senza la riga con il nome della macchina.",
+    "Test strumentali adattati sul Pixel 11 Pro: il pulsante Shortcuts è nella barra di stato e apre l'aiuto, la barra in alto non mostra il nome della macchina; i test esistenti che cercano il pulsante in alto passano.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con un herdr-core reale, confrontando barra delle tab e barra di stato con lo screenshot di riferimento.",
+    "design/context.md e design/terminal.md descrivono la barra delle tab in alto e il pulsante Shortcuts nella barra di stato."
+  ],
+  "remarks": [
+    "Richiesta dall'utente il 2026-11-30, cambio di scope di v0.2.0 concordato con l'utente. Riferimento visivo: ~/tmp/screenshots/topbar-only-tabs.png (app desktop Herdr: in alto solo le tab); il pulsante a destra della barra di stato richiama 'Ctrl+Shift+P commands' di ~/tmp/screenshots/item/empty.png."
+  ]
+}

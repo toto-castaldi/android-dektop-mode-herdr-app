@@ -171,7 +171,13 @@ class MainActivity : ComponentActivity() {
         val slots = PanelSlots(
             spaces = { SpacesSection(groups, view.selected, spaces) },
             agents = {
-                AgentSidebar(container, view::focus, view::peek, Modifier.focusRequester(keyboard.sidebarRequester))
+                AgentSidebar(
+                    container,
+                    view.currentAgent,
+                    view::focus,
+                    view::peek,
+                    Modifier.focusRequester(keyboard.sidebarRequester)
+                )
             }
         ) { Shown(container, view, keyboard.link, noSpace.machineName) }
         Box(Modifier.fillMaxSize().shortcuts(keyboard)) {

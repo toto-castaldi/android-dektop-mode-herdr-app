@@ -1,6 +1,8 @@
 package io.github.totocastaldi.herdrdesktop.panel
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -11,6 +13,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
@@ -26,7 +30,9 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.totocastaldi.herdrdesktop.R
+import io.github.totocastaldi.herdrdesktop.agents.AgentKey
 import io.github.totocastaldi.herdrdesktop.agents.AgentRow
+import io.github.totocastaldi.herdrdesktop.agents.AgentRows
 import io.github.totocastaldi.herdrdesktop.agents.AgentSidebarContent
 import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentState
 import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentView
@@ -266,6 +272,46 @@ class PanelTest {
         rule.onNodeWithTag("agent-m2-t3-time", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithTag("agent-m2-t2").performClick()
         assertEquals(listOf("agent t2"), calls)
+    }
+
+    /**
+     * The panel highlights the space shown together with the agent the keyboard is in (REQ-WS-004), following it
+     * as it moves, and none of the agents for a shell; the highlight is not the keyboard focus.
+     */
+    @Test
+    fun theSpaceShownAndTheCurrentAgentAreHighlightedTogether() {
+        val rows = listOf(
+            AgentRow(AgentView("m1", "t1", "claude", AgentState.WORKING, "", null), "walle", null),
+            AgentRow(AgentView("m1", "t2", "codex", AgentState.IDLE, "", null), "walle", null),
+            AgentRow(AgentView("m2", "t1", "worker", AgentState.BLOCKED, "", null), "crilin", null)
+        )
+        var current by mutableStateOf<AgentKey?>(AgentKey("m1", "t1"))
+        val callbacks = SpacesCallbacks({}, {}, ::actions)
+        rule.setContent {
+            MaterialTheme {
+                Column {
+                    Box(Modifier.weight(1f)) { SpacesSection(groups, SpaceSelection("m1", "sp2"), callbacks) }
+                    Box(Modifier.weight(1f)) {
+                        AgentSidebarContent(rows, highlighted = AgentRows.highlighted(rows, current)) {}
+                    }
+                }
+            }
+        }
+        rule.onNodeWithTag(spaceTag("m1", 1)).assertIsSelected()
+        rule.onNodeWithTag(spaceTag("m1", 0)).assertIsNotSelected()
+        rule.onNodeWithTag("agent-m1-t1").assertIsSelected()
+        rule.onNodeWithTag("agent-m1-t2").assertIsNotSelected()
+        rule.onNodeWithTag("agent-m2-t1").assertIsNotSelected()
+
+        // Focus on another agent's pane, or that agent in peek.
+        current = AgentKey("m1", "t2")
+        rule.onNodeWithTag("agent-m1-t1").assertIsNotSelected()
+        rule.onNodeWithTag("agent-m1-t2").assertIsSelected()
+
+        // A shell: only the space stays highlighted.
+        current = AgentKey("m1", "t9")
+        listOf("agent-m1-t1", "agent-m1-t2", "agent-m2-t1").forEach { rule.onNodeWithTag(it).assertIsNotSelected() }
+        rule.onNodeWithTag(spaceTag("m1", 1)).assertIsSelected()
     }
 }
 
