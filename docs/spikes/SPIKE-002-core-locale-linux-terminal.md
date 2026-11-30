@@ -22,7 +22,7 @@
 | VM | Debian 13.7 arm64, kernel `6.12.93-android16`, 7 vCPU, 7,9 GB di RAM, disco 210 GB; utente `droid` con `sudo` senza password |
 | herdr-core | 0.1.22 nella VM (già installato in `~/.local/bin`), generation 1 |
 | Host remoti | crilin (Ubuntu 24.04, x86_64, herdr-core 0.1.22); walle, questo PC (x86_64, herdr-core 0.1.20) |
-| Accesso alle prove | adb via Tailscale; ssh verso la VM con `adb forward tcp:22222 tcp:2222` (cioè passando da `127.0.0.1:2222` di Android) oppure con `ProxyCommand adb shell -T nc 10.211.207.222 2222`; host key della VM verificata contro quella già confermata (`HostKeyAlias pixel-vm`, ECDSA `SHA256:GTf1z+E7w2ikPyeWjYICOV+E/u6T8Bo7pKtYojg0W34`) |
+| Accesso alle prove | adb via Tailscale; ssh verso la VM con `adb forward tcp:22222 tcp:2222` (cioè passando da `127.0.0.1:2222` di Android) oppure con `ProxyCommand adb shell -T nc <IP della VM> 2222`; host key ECDSA della VM verificata contro quella già confermata (`HostKeyAlias pixel-vm`) |
 
 ## Findings
 
@@ -54,7 +54,7 @@
 
 ### 3. Indirizzo e porta
 
-- La VM ha l'IP `10.211.207.222` sulla rete `avf_tap_fixed` (`10.211.207.0/24`, Android `10.211.207.130`). Dalla shell adb sshd risponde lì, ma con l'UID di un'app (`run-as` sull'APK di debug dell'app) la connessione a `10.211.207.222:2222` non risponde: le regole di routing per UID (`ip rule`, per esempio `uidrange 0-0 lookup` su `avf_tap_fixed`) non la rendono raggiungibile alle app comuni. **L'IP della VM non è un indirizzo utilizzabile.**
+- La VM ha un IP privato sulla rete `avf_tap_fixed`, una /24 condivisa con Android. Dalla shell adb sshd risponde su quell'IP, ma con l'UID di un'app (`run-as` sull'APK di debug dell'app) la connessione allo stesso IP sulla porta 2222 non risponde: le regole di routing per UID (`ip rule`, per esempio `uidrange 0-0 lookup` su `avf_tap_fixed`) non la rendono raggiungibile alle app comuni. **L'IP della VM non è un indirizzo utilizzabile.**
 - L'app Terminal inoltra su Android le porte in ascolto nella VM che l'utente accetta (notifica "Nuova porta aperta… Accetta / Nega", elenco in *Impostazioni → Controllo porte*). La porta accettata ascolta su `127.0.0.1` e `::1` di Android. Con l'UID dell'app `127.0.0.1:2222` risponde con il banner di sshd. **L'indirizzo è `127.0.0.1:2222`** (porta dell'sshd della VM).
 - Il passaggio dalla rete `avf_tap_fixed` al loopback è fatto dall'agente guest `linux_vm_manager` (`forwarder_guest_launcher`, porte rilevate con `tcpstates-libbpf`) e dall'app Terminal lato Android; `adb forward` verso quella porta funziona come per ogni altro servizio su loopback.
 - sshd non è parte del core né del Terminal: nella VM era già configurato a mano (`openssh-server` 10.0, `/etc/ssh/sshd_config.d/port.conf` con `Port 2222`, `PasswordAuthentication no`, chiave pubblica in `~/.ssh/authorized_keys`). Su Android `ip_unprivileged_port_start` vale 1024, quindi una porta sotto 1024 (22) non si può inoltrare sul loopback: serve una porta alta (non provato con la 22).
