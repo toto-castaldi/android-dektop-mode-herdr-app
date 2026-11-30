@@ -21,12 +21,14 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
-        <!-- Resizable window in Android Desktop Mode, one task per window; Compose handles size, display and
-             density changes without recreating the activity (REQ-DM-001). -->
+        <!-- The only, resizable window in Android Desktop Mode: singleTask keeps one instance in one task, so
+             opening the app again brings it back; Compose handles size, display and density changes without
+             recreating the activity (REQ-DM-001). -->
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode|colorMode|fontScale|fontWeightAdjustment"
             android:exported="true"
+            android:launchMode="singleTask"
             android:resizeableActivity="true">
             <layout
                 android:defaultWidth="1280dp"
