@@ -218,7 +218,7 @@ class MainActivity : ComponentActivity() {
         if (open == null) {
             val machineIds = container.machines.machines.collectAsState().value.map { it.id }
             val agents = StatusBarModel.agentCount(machineIds, container.agents.agents.collectAsState().value)
-            NoSpaceContent(noSpaceMachine, StatusLink(agents))
+            NoSpaceContent(noSpaceMachine, StatusLink(agents, onHelp = keyboard.onHelp))
             return
         }
         val window = WindowOptions(keyboard, noSpaceMachine) {

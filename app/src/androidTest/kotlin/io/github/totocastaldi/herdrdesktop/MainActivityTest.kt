@@ -127,6 +127,11 @@ class MainActivityTest {
         composeRule.onNodeWithTag(StatusBarTags.BAR).assertIsDisplayed()
         composeRule.onNodeWithTag(StatusBarTags.AGENTS).assertIsDisplayed()
         composeRule.onNodeWithTag(StatusBarTags.BRANCH).assertDoesNotExist()
+        // The Shortcuts button at the right of the bar opens the shortcuts help (US-033).
+        composeRule.onNodeWithTag(StatusBarTags.SHORTCUTS).performClick()
+        composeRule.onNodeWithTag("shortcut-help").assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.close)).performClick()
+        composeRule.onNodeWithTag("shortcut-help").assertDoesNotExist()
         // The machines' configuration is no longer in its place: it is in Settings.
         composeRule.onNodeWithText(text(R.string.machines_title)).assertDoesNotExist()
         composeRule.openMachinesSettings()

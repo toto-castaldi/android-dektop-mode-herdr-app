@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-033-barra-tab-shortcuts-barra-stato",
   "dependencies": [
     "US-023",
     "US-024"
@@ -32,5 +33,8 @@
   ],
   "remarks": [
     "Richiesta dall'utente il 2026-11-30, cambio di scope di v0.2.0 concordato con l'utente. Riferimento visivo: ~/tmp/screenshots/topbar-only-tabs.png (app desktop Herdr: in alto solo le tab); il pulsante a destra della barra di stato richiama 'Ctrl+Shift+P commands' di ~/tmp/screenshots/item/empty.png."
-  ]
+  ],
+  "outcome": "In alto la parte principale mostra solo la barra delle tab: tolta la riga con nome della macchina e pulsante Shortcuts (WorkspaceContent). La barra di stato ha a destra il pulsante Shortcuts (testo tenue labelMedium/onSurfaceVariant, risorsa shortcut_help_button, StatusLink.onHelp) che apre il pannello di aiuto, anche senza spazio aperto (MainActivity); macchina, branch e agenti restano a sinistra con le icone. Gli stati caricamento, errore e core non disponibile mostrano il messaggio con sotto la barra di stato con il nome della macchina (MachineMessage). Test strumentali sul Pixel 11 Pro (am instrument): StatusBarTest (nuovi atTheTopOnlyTheTabsAndShortcutsAtTheRightOfTheBar, withoutTabsReadyTheMessageHasTheBarWithTheMachine), MainActivityTest (il pulsante nella barra senza spazio apre e chiude l'aiuto), ShortcutKeysTest (Ctrl+Shift+/), PanelTest e WorkspaceContentTest: 42/43 passano; keepAsTabAddsTheAgentToTheCurrentSpaceAndThePeekClosesOnceAPaneShowsIt fallisce allo stesso modo anche su main (preesistente, non legato a questo item). Verificato a vista sul Pixel 11 Pro in Desktop Mode (monitor esterno) con il core reale di walle (spazio gia esistente, solo lettura): tab in alto, barra di stato con walle, branch main, 1 agent a sinistra e Shortcuts a destra come negli screenshot di riferimento; il clic su Shortcuts apre l'aiuto. Aggiornati design/context.md e design/terminal.md; i requisiti REQ-WS-001 e REQ-WS-005 descrivevano gia il comportamento. Nessuna nuova dipendenza, nessun nuovo log.",
+  "changelog": "Changed: in alto restano solo le tab dello spazio; il pulsante Shortcuts è a destra nella barra di stato",
+  "closed_at": "2026-11-30"
 }
