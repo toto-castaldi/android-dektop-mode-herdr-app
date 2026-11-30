@@ -1,0 +1,33 @@
+{
+  "id": "US-022",
+  "title": "Cerchio verde o grigio per lo stato di connessione delle macchine",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "US-021"
+  ],
+  "requirements": [
+    "REQ-WS-004"
+  ],
+  "design_references": [
+    "design/context",
+    "design/test-strategy"
+  ],
+  "description": "Come nell'app desktop Herdr, nella sezione Spaces del pannello laterale lo stato di ogni macchina non è più un testo ma un piccolo cerchio: verde se l'app è connessa al core della macchina, grigio altrimenti. Lo stato per esteso resta nella sezione Machines di Settings, accanto allo stesso cerchio.",
+  "acceptance_criteria": [
+    "Nella sezione Spaces ogni riga di macchina mostra, al posto del testo di stato, un piccolo cerchio verde quando la macchina è connessa (stato Connected, anche con aggiornamento disponibile) e grigio in ogni altro stato (non connessa, in collegamento, non raggiungibile, errori di autenticazione, host key, core o rete locale).",
+    "Il cerchio cambia colore con lo stato della connessione senza riavviare l'app: verde dopo il collegamento, grigio quando la connessione cade.",
+    "Nella sezione Machines di Settings ogni macchina mostra lo stesso cerchio insieme al testo di stato per esteso attuale.",
+    "Il cerchio ha una descrizione per l'accessibilità (connected / not connected) in risorse stringa localizzabili; i colori vengono dal tema dell'app.",
+    "Test unitari coprono la mappatura stato → colore per tutti gli stati della macchina; i test strumentali del pannello che leggono il testo di stato sono adattati e passano sul Pixel 11 Pro.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con una macchina connessa (cerchio verde) e una non raggiungibile o disconnessa (cerchio grigio).",
+    "design/context.md descrive il cerchio di stato nel pannello e nella sezione Machines."
+  ],
+  "remarks": [
+    "Cambio di scope di v0.2.0 concordato con l'utente il 2026-11-30. Riferimento visivo: ~/tmp/screenshots/green-dot-connetted.png (pannello dell'app desktop Herdr)."
+  ]
+}

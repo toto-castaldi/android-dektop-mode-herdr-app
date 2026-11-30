@@ -35,7 +35,7 @@ La v0.2.0 rifinisce l'uso quotidiano emerso dal dogfooding di v0.1.0 sul Pixel 1
 - Tab senza nome che mostrano il nome e lo stato dell'agente o del terminale del pane attivo (REQ-WS-001).
 - Adozione della versione 4.5.1 del template di processo.
 - Interfaccia in inglese con risorse localizzabili, lingua bloccata sull'inglese (REQ-NFR-005).
-- Pannello laterale a sinistra con gli spazi di tutte le macchine sopra e gli agenti sotto, chiudibile, con larghezza e divisione regolabili e il comando Settings, che apre la finestra delle impostazioni con la sezione Machines (REQ-WS-004).
+- Pannello laterale a sinistra con gli spazi di tutte le macchine sopra, un cerchio verde o grigio per la connessione di ogni macchina, e gli agenti sotto, chiudibile, con larghezza e divisione regolabili e il comando Settings, che apre la finestra delle impostazioni con la sezione Machines (REQ-WS-004).
 - Barra di stato in fondo alla parte principale con macchina corrente, branch git del pane in primo piano e numero totale di agenti (REQ-WS-005).
 - Messaggio bloccante quando una finestra dell'app è fuori da Desktop Mode, ad esempio sullo schermo del telefono (REQ-DM-004).
 - Una sola finestra dell'app, senza il comando New window (REQ-DM-001).

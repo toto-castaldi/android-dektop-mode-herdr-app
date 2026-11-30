@@ -8,6 +8,7 @@
     "2026-11-29: Aggiunta US-017 (pannello laterale con spazi di tutte le macchine e agenti), decisa dall'utente.",
     "2026-11-29: Aggiunto BUG agente duplicato nella sidebar con core che includono altre macchine, concordato con l'utente il 2026-11-29",
     "2026-11-30: Aggiunto BUG-007 (test longTabNamesAreTruncated che fallisce sul Pixel), concordato con l'utente il 2026-11-30 prima della chiusura",
-    "2026-11-30: Aggiunto US-021: il comando Add machine del pannello laterale diventa Settings, una finestra delle impostazioni con la sola sezione Machines (REQ-WS-004 aggiornato)."
+    "2026-11-30: Aggiunto US-021: il comando Add machine del pannello laterale diventa Settings, una finestra delle impostazioni con la sola sezione Machines (REQ-WS-004 aggiornato).",
+    "2026-11-30: Aggiunto US-022: nel pannello laterale lo stato di connessione di ogni macchina è un cerchio verde o grigio (REQ-WS-004 aggiornato)."
   ]
 }
