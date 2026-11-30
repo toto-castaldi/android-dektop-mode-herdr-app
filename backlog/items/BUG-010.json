@@ -5,7 +5,8 @@
   "epic": "EPIC-004",
   "type": "Bug",
   "priority": "P1",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "fix/BUG-010-agente-uscito-resta-nella-sidebar",
   "dependencies": [],
   "requirements": [
     "REQ-AGT-001"
