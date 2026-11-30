@@ -1,0 +1,34 @@
+{
+  "id": "US-026",
+  "title": "Lo spazio si chiude quando si chiude la sua ultima tab",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-WS-001",
+    "REQ-WS-002"
+  ],
+  "design_references": [
+    "design/integrations",
+    "design/data-model",
+    "design/context",
+    "design/test-strategy"
+  ],
+  "description": "Oggi, quando l'ultimo terminale di uno spazio termina (per esempio con exit) o l'utente chiude l'ultima tab, lo spazio resta vuoto con \"No tabs in this space\" e prende un nome di ripiego (per esempio \"2\"). Come utente voglio che lo spazio si chiuda da solo sul core e che la finestra passi a un altro spazio, così non restano spazi vuoti nel pannello.",
+  "acceptance_criteria": [
+    "Quando il terminale dell'ultimo pane dell'ultima tab di uno spazio termina sul core (per esempio con exit), si chiudono il pane, la tab e lo spazio; la chiusura dello spazio è scritta nel documento dell'app sul core.",
+    "Quando l'utente chiude a mano l'ultima tab di uno spazio (dalla X della tab o con la scorciatoia), lo spazio si chiude sul core come se l'utente lo avesse chiuso dal menu dello spazio.",
+    "Dopo la chiusura la finestra mostra lo spazio precedente nel pannello sulla stessa macchina; se non c'è, il primo spazio di un'altra macchina connessa nell'ordine salvato; se non ce n'è nessuno, lo stato senza spazi (REQ-WS-001).",
+    "Una perdita di collegamento o un core non raggiungibile non chiudono pane, tab né spazi; un terminale terminato mentre l'app era chiusa chiude anche lo spazio alla nuova sessione se era l'ultimo.",
+    "Test unitari coprono la chiusura dello spazio per fine dell'ultimo terminale e per chiusura manuale dell'ultima tab, la scelta dello spazio da mostrare (precedente sulla stessa macchina, altra macchina connessa, nessuno) e il caso senza sessione.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con un herdr-core reale: exit nell'unico terminale di uno spazio e chiusura manuale dell'ultima tab chiudono lo spazio e la finestra passa allo spazio atteso; un test strumentale o end-to-end passa sul dispositivo.",
+    "design/integrations.md e design/context.md descrivono la chiusura dello spazio con l'ultima tab e la scelta dello spazio mostrato dopo."
+  ],
+  "remarks": [
+    "Cambio di scope di v0.2.0 concordato con l'utente il 2026-11-30: cambia la regola di BUG-005 per cui lo spazio restava senza tab. Emerso dal dogfooding sul Pixel 11 Pro (exit nell'unico terminale di uno spazio di crilin)."
+  ]
+}

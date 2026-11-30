@@ -40,6 +40,7 @@ La v0.2.0 rifinisce l'uso quotidiano emerso dal dogfooding di v0.1.0 sul Pixel 1
 - Messaggio bloccante quando una finestra dell'app è fuori da Desktop Mode, ad esempio sullo schermo del telefono (REQ-DM-004).
 - Una sola finestra dell'app, senza il comando New window (REQ-DM-001).
 - Messaggio al centro della finestra quando nessuno spazio è aperto, con la scorciatoia per crearne uno (REQ-WS-001).
+- Chiusura automatica di uno spazio quando si chiude la sua ultima tab, a mano o per la fine del suo ultimo terminale (REQ-WS-001, REQ-WS-002).
 
 ### Out of scope for v0.2.0
 
