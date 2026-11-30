@@ -1,11 +1,15 @@
 package io.github.totocastaldi.herdrdesktop.workspace
 
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -15,6 +19,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
@@ -36,6 +41,7 @@ import io.github.totocastaldi.herdrdesktop.keyboard.KeyboardLink
 import io.github.totocastaldi.herdrdesktop.keyboard.Shortcut
 import kotlinx.coroutines.flow.MutableSharedFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -354,6 +360,67 @@ class WorkspaceContentTest {
         assertEquals(null, peek)
         rule.onNodeWithTag("peek").assertDoesNotExist()
         rule.onNodeWithText(text(R.string.workspace_terminal, "t9", "/srv")).assertIsDisplayed()
+    }
+
+    /** The pointer shown by the window, as Compose sets it on its view. */
+    private fun shownIcon(): android.view.PointerIcon? {
+        fun find(view: View): android.view.PointerIcon? = view.pointerIcon
+            ?: (view as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { find(g.getChildAt(it)) } }
+        var icon: android.view.PointerIcon? = null
+        rule.runOnIdle { icon = find(rule.activity.window.decorView) }
+        return icon
+    }
+
+    private fun systemIcon(type: Int) = android.view.PointerIcon.getSystemIcon(rule.activity, type)
+
+    /**
+     * Over a pane divider the pointer is the double arrow in the direction the divider moves, also on a nested
+     * divider, and it stays for the whole drag even outside the divider (REQ-DM-003, US-030).
+     */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun paneDividersShowTheDoubleArrow() {
+        val nested = PaneNode.Split(
+            "sv",
+            Axis.COLUMN,
+            listOf(PaneNode.Leaf("p4", "t4", weight = 0.5), PaneNode.Leaf("p5", "t5", weight = 0.5)),
+            weight = 0.5
+        )
+        val tab = WorkspaceEdits.singlePaneTab("tb1", "p1", "t1").let { t ->
+            val root = t.root as PaneNode.Split
+            t.copy(root = root.copy(children = listOf((root.children[0] as PaneNode.Leaf).copy(weight = 0.5), nested)))
+        }
+        val space = state.workspace.spaces[0].let { it.copy(tabs = listOf(tab) + it.tabs.drop(1)) }
+        val terminals = state.terminals + ("t4" to TerminalInfo("t4", "/tmp", true)) +
+            ("t5" to TerminalInfo("t5", "/tmp", true))
+        show(state.copy(workspace = Workspace(listOf(space) + state.workspace.spaces.drop(1)), terminals = terminals))
+        val horizontal = systemIcon(android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW)
+        val vertical = systemIcon(android.view.PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW)
+        val side = rule.onNodeWithTag("divider-tb1-0")
+        val below = rule.onNodeWithTag("divider-sv-0")
+
+        side.performMouseInput { moveTo(center) }
+        assertEquals(horizontal, shownIcon())
+        below.performMouseInput { moveTo(center) }
+        assertEquals(vertical, shownIcon())
+        side.performMouseInput { moveTo(center + Offset(-200f, 0f)) }
+        val before = shownIcon()
+        assertNotEquals(horizontal, before)
+
+        // During the drag the arrow stays over the panes; when it ends the pointer is the one of the pane again.
+        side.performMouseInput {
+            moveTo(center)
+            press()
+            moveBy(Offset(-20f, 0f))
+            moveBy(Offset(-180f, 0f))
+        }
+        assertEquals(horizontal, shownIcon())
+        side.performMouseInput {
+            release()
+            moveBy(Offset(-10f, 0f))
+        }
+        assertEquals(before, shownIcon())
+        assertEquals(1, calls.count { it.startsWith("resizeSplit sp1 tb1 tb1 ") })
     }
 
     @Test
