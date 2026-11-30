@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-029-evidenziazione-spazio-agente-corrente",
   "dependencies": [],
   "requirements": [
     "REQ-WS-004",
@@ -29,5 +30,8 @@
   ],
   "remarks": [
     "Richiesta dall'utente il 2026-11-30: oggi il pannello evidenzia solo lo spazio mostrato e nessuna riga della sezione Agents."
-  ]
+  ],
+  "outcome": "Il pannello laterale evidenzia insieme lo spazio mostrato e, nella sezione Agents, l'agente del terminale con la tastiera (quello in peek, altrimenti il pane con il focus della tab mostrata), solo se è un agente elencato della macchina aperta (AgentRows.highlighted); una shell, un agente uscito o uno schermo senza spazio pronto evidenziano solo lo spazio. Riga con sfondo secondaryContainer e semantica selected (anche le voci Entry di spazi e tab), distinta dal focus da tastiera; solo stato della schermata, nulla scritto sul core. design/context.md aggiornato. Test unitari AgentRowsTest (pane con il focus, shell, peek, stesso indirizzo su un'altra macchina, agente uscito); test strumentale PanelTest.theSpaceShownAndTheCurrentAgentAreHighlightedTogether verde sul Pixel 11 Pro (PanelTest 9/9, am instrument -w dopo install -r); aggiunto AgentsE2ETest.panelHighlightsTheSpaceShownAndTheCurrentAgent, non eseguito (chiave e2e-agents non autorizzata su alcun host). Verificato a mano sul Pixel 11 Pro in Desktop Mode (monitor esterno, display 2) con herdr-core 0.1.22 reale: su walle lo spazio arturobot con Claude Code evidenzia spazio e claude-code; su crilin, in uno spazio di prova diviso, il pane con Claude Code evidenzia spazio e agente, il pane con la shell solo lo spazio; un worker senza pane (hc run --bg) aperto in peek con clic e con Alt+Giù è evidenziato al posto dell'agente del pane, chiudendo il peek l'evidenziazione torna a Claude Code; uscito Claude Code resta evidenziato solo lo spazio. Spazio di prova chiuso a fine verifica. Integrato origin/main (US-020) con conflitto risolto in context.md. Gate passato; logcat dell'app senza chiavi, password né contenuto dei terminali.",
+  "changelog": "Added: il pannello laterale evidenzia insieme lo spazio mostrato e l'agente del pane con il focus o in peek",
+  "closed_at": "2026-11-30"
 }
