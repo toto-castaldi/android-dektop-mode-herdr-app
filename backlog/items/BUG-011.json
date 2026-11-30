@@ -1,0 +1,30 @@
+{
+  "id": "BUG-011",
+  "title": "Tieni come tab aggiunge l'agente a uno spazio diverso da quello mostrato",
+  "version": "v0.2.0",
+  "epic": "EPIC-004",
+  "type": "Bug",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-AGT-002"
+  ],
+  "design_references": [
+    "design/context",
+    "design/test-strategy"
+  ],
+  "found_in": "v0.2.0",
+  "steps_to_reproduce": "Su main (dopo il merge di US-033), sul Pixel 11 Pro: install -r della build di debug e del test APK, poi am instrument -w -e class io.github.totocastaldi.herdrdesktop.workspace.WorkspaceContentTest#keepAsTabAddsTheAgentToTheCurrentSpaceAndThePeekClosesOnceAPaneShowsIt con il runner HerdrTestRunner. Il test apre in peek l'agente t9 con la finestra sullo spazio sp2 della macchina m1 e preme Keep as tab.",
+  "expected": "Keep as tab chiede al core di aggiungere la nuova tab allo spazio mostrato nella finestra (keepAsTab sp2 t9), come dice REQ-AGT-002.",
+  "actual": "La richiesta va allo spazio sp1 (expected:<[keepAsTab sp2 t9]> but was:<[keepAsTab sp1 t9]>, WorkspaceContentTest.kt:395); il test fallisce anche prima di US-033. Non è ancora chiaro se sbaglia l'app (spazio corrente scelto in WorkspaceContent dopo le modifiche di US-023/US-026) o solo il test.",
+  "acceptance_criteria": [
+    "La causa è individuata e descritta nell'outcome: l'app sceglie lo spazio sbagliato, o il test non imposta lo spazio mostrato come fa oggi la finestra.",
+    "Keep as tab aggiunge l'agente come nuova tab dello spazio mostrato nella finestra, anche quando non è il primo della macchina.",
+    "Test di regressione: keepAsTabAddsTheAgentToTheCurrentSpaceAndThePeekClosesOnceAPaneShowsIt passa sul Pixel 11 Pro, e un test copre il caso dello spazio mostrato diverso dal primo.",
+    "Se l'app era sbagliata, verificato sul Pixel 11 Pro in Desktop Mode con un herdr-core reale: un agente senza pane tenuto come tab compare nello spazio mostrato."
+  ],
+  "remarks": [
+    "Trovato dal worker di US-033 il 2026-11-30 e riprodotto dall'orchestratore su main lo stesso giorno; cambio di scope di v0.2.0 concordato con l'utente."
+  ]
+}
