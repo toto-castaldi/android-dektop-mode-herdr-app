@@ -5,7 +5,8 @@
   "epic": "EPIC-001",
   "type": "Task",
   "priority": "P2",
-  "status": "Todo",
+  "status": "In Progress",
+  "branch": "task/TEC-013-togliere-indirizzi-server",
   "dependencies": [],
   "description": "Il repository è open source: negli outcome di BUG-001 e US-001 e nel report di SPIKE-003 restano indirizzi IP delle macchine di sviluppo (rete Tailscale e LAN). Vanno sostituiti dal solo nome della macchina o da una descrizione generica, senza cambiare il senso delle verifiche registrate.",
   "acceptance_criteria": [
