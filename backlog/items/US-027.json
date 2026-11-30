@@ -1,0 +1,30 @@
+{
+  "id": "US-027",
+  "title": "Alt+Su e Alt+Giù passano all'agente precedente o successivo",
+  "version": "v0.2.0",
+  "epic": "EPIC-005",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-AGT-001",
+    "REQ-DM-002"
+  ],
+  "design_references": [
+    "design/terminal",
+    "design/test-strategy"
+  ],
+  "description": "Come utente in Desktop Mode voglio passare da un agente all'altro con Alt+Su e Alt+Giù, come nell'app desktop Herdr, senza usare il mouse sulla sezione Agents del pannello laterale.",
+  "acceptance_criteria": [
+    "Con la tastiera fisica, in qualsiasi pane o peek con il focus, Alt+Giù seleziona l'agente successivo e Alt+Su il precedente nell'ordine della sezione Agents, con lo stesso effetto della selezione col mouse (pane in primo piano, cambiando spazio o tab se serve, oppure peek per un agente senza pane); dopo l'ultimo si riparte dal primo e viceversa.",
+    "Se il pane con il focus non è di un agente elencato, Alt+Giù seleziona il primo agente e Alt+Su l'ultimo; senza agenti non succede nulla; la ripetizione del tasto passa agli agenti seguenti; Alt+Su e Alt+Giù non arrivano più al terminale, mentre Alt con le altre frecce e Alt+Shift/Ctrl+frecce continuano ad arrivarci.",
+    "Le scorciatoie sono elencate nel pannello di aiuto con testi in risorse stringa localizzabili; design/terminal.md le descrive.",
+    "Test unitari per il riconoscimento delle scorciatoie (Shortcuts) e per la scelta dell'agente successivo e precedente; test strumentale sul Pixel 11 Pro; i test esistenti restano verdi.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con tastiera fisica e un herdr-core reale con almeno due agenti, anche in spazi diversi: Alt+Su e Alt+Giù passano da un agente all'altro come nell'app desktop Herdr."
+  ],
+  "remarks": [
+    "Nasce da BUG-008 (abbandonato il 2026-11-30): Alt+Su e Alt+Giù arrivavano già al terminale; l'utente si aspettava la scorciatoia dell'app desktop Herdr e ha deciso che diventino scorciatoie dell'app, cambiando REQ-DM-002."
+  ]
+}
