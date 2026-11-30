@@ -3,6 +3,7 @@ package io.github.totocastaldi.herdrdesktop.coreclient.machine
 import io.github.totocastaldi.herdrdesktop.coreclient.hostkey.HostKey
 import io.github.totocastaldi.herdrdesktop.coreclient.keys.SshKeyStore
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -37,6 +38,47 @@ class LocalMachineTest {
         assertEquals("droid@127.0.0.1:2222", "${local.user}@${local.host}:${local.port}")
         assertEquals(MachineAuth.Key(SshKeyStore.DEFAULT_ALIAS), local.auth)
         assertEquals(HostKey("ssh-ed25519", byteArrayOf(1)), local.hostKey)
+    }
+
+    @Test
+    fun `disabled option hides the local machine and keeps its data, enabling shows it again at once`() {
+        val option = MemoryLocalMachineOption()
+        val repo = MachineRepository(store, option = option).also { it.ensureLocal("This device") }
+        val vps = repo.add("vps", "vps.example.org", 22, "toto", MachineAuth.Key("k"))
+        repo.confirmHostKey(LocalMachine.ID, HostKey("ssh-ed25519", byteArrayOf(1)))
+
+        // Disabled at the first start: only the remote machine is used.
+        assertFalse(repo.localEnabled.value)
+        assertEquals(listOf(vps.id), repo.machines.value.map { it.id })
+        assertNull(repo.get(LocalMachine.ID))
+
+        repo.setLocalEnabled(true)
+
+        assertTrue(repo.localEnabled.value)
+        assertEquals(listOf(LocalMachine.ID, vps.id), repo.machines.value.map { it.id })
+        assertEquals(HostKey("ssh-ed25519", byteArrayOf(1)), repo.get(LocalMachine.ID)?.hostKey)
+
+        repo.setLocalEnabled(false)
+
+        assertEquals(listOf(vps.id), repo.machines.value.map { it.id })
+        // Saved with its host key, so enabling it again needs no new confirmation.
+        assertTrue(MachineCodec.decode(store.saved!!).any { it.isLocal && it.hostKey != null })
+    }
+
+    @Test
+    fun `option is saved and read again at the next start`() {
+        val option = MemoryLocalMachineOption()
+        MachineRepository(store, option = option).apply { ensureLocal("This device") }.setLocalEnabled(true)
+
+        assertTrue(option.load())
+        val restarted = MachineRepository(store, option = option).also { it.ensureLocal("This device") }
+        assertTrue(restarted.localEnabled.value)
+        assertEquals(LocalMachine.ID, restarted.machines.value.single().id)
+
+        restarted.setLocalEnabled(false)
+
+        assertFalse(option.load())
+        assertTrue(MachineRepository(store, option = option).machines.value.isEmpty())
     }
 
     @Test

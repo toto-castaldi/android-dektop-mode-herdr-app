@@ -141,6 +141,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Content(container: AppContainer, target: WindowTarget) {
         val view = rememberWindowView(target.machineId)
+        LeaveHiddenMachine(container, view)
         AgentCommandTarget(container, view.openMachine, onSelect = { view.select = it }, view::focus, view::peek)
         val prefs = remember { PanelPrefs(this) }
         val keyboard = rememberWindowKeyboard(prefs.open).also { this.keyboard = it }
