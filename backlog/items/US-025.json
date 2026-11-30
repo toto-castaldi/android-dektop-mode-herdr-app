@@ -1,0 +1,31 @@
+{
+  "id": "US-025",
+  "title": "Copia e incolla nel terminale con Ctrl+Shift+C e Ctrl+Shift+V",
+  "version": "v0.2.0",
+  "epic": "EPIC-005",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P1",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-DM-002",
+    "REQ-DM-003"
+  ],
+  "design_references": [
+    "design/terminal",
+    "design/test-strategy"
+  ],
+  "description": "Come utente in Desktop Mode voglio incollare nel pane con il focus il testo copiato da un'altra app Android (per esempio Google Keep o WhatsApp) e copiare la selezione con la tastiera, come nei terminali desktop, anche in programmi che attivano il mouse reporting come Claude Code, dove il tasto destro va al programma e il menu contestuale si apre solo con Shift+tasto destro.",
+  "acceptance_criteria": [
+    "Nel pane con il focus Ctrl+Shift+V incolla il testo degli appunti di Android con la stessa codifica del comando Incolla del menu contestuale (bracketed paste se attivo, byte di controllo pericolosi sostituiti); con appunti vuoti o senza testo non succede nulla.",
+    "Ctrl+Shift+C copia negli appunti la selezione del pane con il focus; senza selezione non succede nulla e il tasto non arriva al programma.",
+    "Le due scorciatoie funzionano anche nel peek di un agente e quando il programma ha attivato il mouse reporting (per esempio Claude Code); Ctrl+C e Ctrl+V senza Shift continuano ad arrivare al terminale.",
+    "Le scorciatoie sono elencate nel pannello di aiuto con testi in risorse stringa localizzabili; design/terminal.md le descrive.",
+    "Test unitari per il riconoscimento delle scorciatoie (per esempio in Shortcuts) e test strumentale sul Pixel 11 Pro per copia e incolla; i test esistenti restano verdi.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con tastiera fisica e un herdr-core reale: testo copiato da Google Keep incollato con Ctrl+Shift+V in Claude Code e in una shell; selezione copiata con Ctrl+Shift+C e incollata in un'altra app. Il logcat non contiene il testo copiato o incollato."
+  ],
+  "remarks": [
+    "Richiesta dall'utente il 2026-11-30: in Claude Code il tasto destro non incolla perché il programma ha attivato il mouse reporting; Shift+tasto destro apre già il menu contestuale con Incolla."
+  ]
+}
