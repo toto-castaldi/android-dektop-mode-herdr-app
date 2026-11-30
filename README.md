@@ -110,7 +110,7 @@ adb shell am instrument -w -e class io.github.totocastaldi.herdrdesktop.agents.A
   -e acHost <host> -e acUser <utente> \
   io.github.totocastaldi.herdrdesktop.test/io.github.totocastaldi.herdrdesktop.HerdrTestRunner   # comandi degli agenti con la ricetta hda (acPort, acHostKey, acDisplay, acPauseMillis)
 ./gradlew :app:connectedDebugAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=io.github.totocastaldi.herdrdesktop.WindowsE2ETest   # finestre su monitor esterno in Desktop Mode (winDisplay; con wsHost, wsUser e wsHostKey anche due finestre su un core reale; wsKey=write crea solo la chiave). Con am instrument -w, senza disinstallare
+  -Pandroid.testInstrumentationRunnerArguments.class=io.github.totocastaldi.herdrdesktop.WindowsE2ETest   # la finestra su monitor esterno in Desktop Mode (winDisplay; con wsHost, wsUser e wsHostKey anche la riapertura dal launcher su un core reale; wsKey=write crea solo la chiave). Con am instrument -w, senza disinstallare
 ./gradlew installDebug                                                            # installa l'APK di debug sul dispositivo
 ./gradlew ktlintFormat                                                            # corregge lo stile Kotlin
 ```

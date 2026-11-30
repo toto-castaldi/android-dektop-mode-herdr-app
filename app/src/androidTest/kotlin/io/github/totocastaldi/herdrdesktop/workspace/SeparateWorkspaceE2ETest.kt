@@ -1,6 +1,7 @@
 package io.github.totocastaldi.herdrdesktop.workspace
 
 import android.app.ActivityOptions
+import android.content.Intent
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -13,7 +14,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.totocastaldi.herdrdesktop.HerdrApp
 import io.github.totocastaldi.herdrdesktop.MainActivity
 import io.github.totocastaldi.herdrdesktop.R
-import io.github.totocastaldi.herdrdesktop.WindowTarget
 import io.github.totocastaldi.herdrdesktop.coreclient.connection.CoreRpc
 import io.github.totocastaldi.herdrdesktop.coreclient.connection.MachineStatus
 import io.github.totocastaldi.herdrdesktop.coreclient.connection.status
@@ -224,11 +224,12 @@ class SeparateWorkspaceE2ETest {
         }
     }
 
-    /** Opens a window directly on [spaceId] of [m], as "Nuova finestra" does. */
+    /** Opens the app's window and selects [spaceId] of [m] in the side panel. */
     private fun launch(m: Machine, spaceId: String) {
-        val intent = MainActivity.windowIntent(app, WindowTarget(m.id, spaceId))
+        val intent = Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val options = display?.let { ActivityOptions.makeBasic().setLaunchDisplayId(it).toBundle() }
         scenario = ActivityScenario.launch(intent, options)
+        rule.onNodeWithTag(spaceTag(m.id, index(m, spaceId))).performClick()
         rule.onNodeWithText(text(R.string.workspace_spaces)).assertExists()
     }
 

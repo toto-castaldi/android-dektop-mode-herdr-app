@@ -35,7 +35,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.totocastaldi.herdrdesktop.AppContainer
 import io.github.totocastaldi.herdrdesktop.R
-import io.github.totocastaldi.herdrdesktop.WindowTarget
 import io.github.totocastaldi.herdrdesktop.agents.PaneFocus
 import io.github.totocastaldi.herdrdesktop.agents.PeekRequest
 import io.github.totocastaldi.herdrdesktop.agents.WindowSelect
@@ -184,12 +183,8 @@ interface WorkspaceActions : PaneActions {
     fun keepAsTab(spaceId: String, address: String)
 }
 
-/** The space a window opens on, how it opens another window (none when null) and its keyboard shortcuts. */
-class WindowOptions(
-    val initialSpace: String? = null,
-    val onNewWindow: ((spaceId: String?) -> Unit)? = null,
-    val keyboard: KeyboardLink = KeyboardLink()
-)
+/** The window's keyboard shortcuts. */
+class WindowOptions(val keyboard: KeyboardLink = KeyboardLink())
 
 /**
  * What the screen shares with the rest of its window: the agents sidebar, the window itself and how its panes
@@ -207,7 +202,7 @@ class WorkspaceLinks(
 /**
  * The selected space of one machine with its tabs; the spaces are listed in the side panel, which selects them
  * through [AgentLink.select]. The selection belongs to the window and survives resizing, display and density
- * changes; [WindowOptions.onNewWindow] opens another window on another space ([WindowTarget.otherSpace]).
+ * changes.
  */
 @Composable
 fun WorkspaceContent(
@@ -216,8 +211,7 @@ fun WorkspaceContent(
     actions: WorkspaceActions,
     links: WorkspaceLinks = WorkspaceLinks()
 ) {
-    var selectedSpace by rememberSaveable { mutableStateOf(links.window.initialSpace) }
-    val onNewWindow = links.window.onNewWindow
+    var selectedSpace by rememberSaveable { mutableStateOf<String?>(null) }
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -230,13 +224,6 @@ fun WorkspaceContent(
                     TextButton(onClick = onHelp, Modifier.testTag("shortcut-help-button")) {
                         Text(stringResource(R.string.shortcut_help_button))
                     }
-                }
-                if (onNewWindow != null) {
-                    TextButton(onClick = {
-                        val ids = (state as? WorkspaceState.Ready)?.workspace?.spaces.orEmpty().map { it.id }
-                        val current = selectedSpace?.takeIf { it in ids } ?: ids.firstOrNull()
-                        onNewWindow(WindowTarget.otherSpace(ids, current))
-                    }) { Text(stringResource(R.string.workspace_new_window)) }
                 }
             }
             HorizontalDivider()
