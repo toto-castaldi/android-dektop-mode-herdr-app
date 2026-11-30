@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.totocastaldi.herdrdesktop.R
+import io.github.totocastaldi.herdrdesktop.agents.PeekRequest
 import io.github.totocastaldi.herdrdesktop.agents.stateColor
 import io.github.totocastaldi.herdrdesktop.agents.stateLabel
 import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentSnapshot
@@ -167,4 +169,11 @@ internal class TabView(val focusedPanes: MutableMap<String, String>, val title: 
 internal fun rememberTabView(terminals: AgentSnapshot?): TabView {
     val focusedPanes = rememberSaveable(saver = TabSelectionSaver) { mutableStateMapOf() }
     return TabView(focusedPanes) { s, t -> TabTitles.of(t, s.tabs.indexOf(t), focusedPanes[t.id], terminals) }
+}
+
+/** Tells [reports] the terminal the keyboard is in: the one in [peek], otherwise the focused pane's of [tab]. */
+@Composable
+internal fun ReportKeyboardTerminal(peek: PeekRequest?, tab: Tab?, tabs: TabView, reports: ScreenReports) {
+    val terminal = peek?.address ?: tab?.let { TabTitles.activeLeaf(it, tabs.focusedPanes[it.id]) }?.terminal
+    LaunchedEffect(terminal) { reports.onTerminal(terminal) }
 }

@@ -34,6 +34,28 @@ class ShortcutsTest {
     }
 
     @Test
+    fun `alt down and alt up move between the agents, with either alt and while repeating`() {
+        val rightAlt = KeyEvent.META_ALT_ON or KeyEvent.META_ALT_RIGHT_ON
+        val numLock = KeyEvent.META_NUM_LOCK_ON
+        for (mods in listOf(alt, rightAlt, alt or numLock)) {
+            assertEquals(Shortcut.NEXT_AGENT, Shortcuts.match(KeyEvent.KEYCODE_DPAD_DOWN, mods))
+            assertEquals(Shortcut.PREVIOUS_AGENT, Shortcuts.match(KeyEvent.KEYCODE_DPAD_UP, mods))
+            assertEquals(Shortcut.NEXT_AGENT, Shortcuts.match(KeyEvent.KEYCODE_DPAD_DOWN, mods, repeatCount = 3))
+            assertTrue(Shortcuts.owns(KeyEvent.KEYCODE_DPAD_UP, mods))
+        }
+    }
+
+    @Test
+    fun `alt with the other arrows, or with more modifiers, stays with the terminal`() {
+        assertFalse(Shortcuts.owns(KeyEvent.KEYCODE_DPAD_LEFT, alt))
+        assertFalse(Shortcuts.owns(KeyEvent.KEYCODE_DPAD_RIGHT, alt))
+        for (mods in listOf(0, ctrl, shift, meta, ctrl or alt, shift or alt, alt or meta, ctrlShift or alt)) {
+            assertFalse(Shortcuts.owns(KeyEvent.KEYCODE_DPAD_UP, mods))
+            assertFalse(Shortcuts.owns(KeyEvent.KEYCODE_DPAD_DOWN, mods))
+        }
+    }
+
+    @Test
     fun `the keys programs need in the terminal are never taken`() {
         for (code in listOf(KeyEvent.KEYCODE_C, KeyEvent.KEYCODE_D, KeyEvent.KEYCODE_Z, KeyEvent.KEYCODE_R)) {
             assertFalse(Shortcuts.owns(code, ctrl))
@@ -43,7 +65,9 @@ class ShortcutsTest {
             assertFalse(Shortcuts.owns(KeyEvent.KEYCODE_TAB, mods))
             assertFalse(Shortcuts.owns(KeyEvent.KEYCODE_ENTER, mods))
             for (n in 0 until 12) assertFalse(Shortcuts.owns(KeyEvent.KEYCODE_F1 + n, mods))
-            for (code in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) assertFalse(Shortcuts.owns(code, mods))
+            val arrows = KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT
+            // Alt+Up and Alt+Down alone are the agent shortcuts.
+            if (mods != alt) for (code in arrows) assertFalse(Shortcuts.owns(code, mods))
         }
     }
 
@@ -57,18 +81,15 @@ class ShortcutsTest {
     }
 
     @Test
-    fun `every shortcut is ctrl shift with a letter or punctuation key`() {
-        val arrowsAndControls = setOf(
-            KeyEvent.KEYCODE_ESCAPE,
-            KeyEvent.KEYCODE_TAB,
-            KeyEvent.KEYCODE_ENTER,
-            KeyEvent.KEYCODE_SPACE,
-            KeyEvent.KEYCODE_DEL
-        )
+    fun `every shortcut but the agent ones is ctrl shift with a key, and the help panel lists them all`() {
         assertEquals(Shortcut.entries.size - 1, Shortcuts.all.size)
-        for ((_, code) in Shortcuts.all) {
-            assertTrue(code !in arrowsAndControls && code !in KeyEvent.KEYCODE_F1..KeyEvent.KEYCODE_F12)
-            assertTrue(Shortcuts.label(code).startsWith("Ctrl+Shift+"))
+        assertEquals(Shortcut.entries - Shortcut.REFOCUS, Shortcuts.all.map { it.first })
+        for ((shortcut, keys) in Shortcuts.all) {
+            when (shortcut) {
+                Shortcut.NEXT_AGENT -> assertEquals("Alt+Down", keys)
+                Shortcut.PREVIOUS_AGENT -> assertEquals("Alt+Up", keys)
+                else -> assertTrue(keys.startsWith("Ctrl+Shift+"))
+            }
         }
     }
 
@@ -93,5 +114,15 @@ class ShortcutsTest {
         assertEquals("c", cycle(ids, "a", -1))
         assertEquals("a", cycle(ids, "missing", 1))
         assertNull(cycle(emptyList<String>(), null, 1))
+    }
+
+    @Test
+    fun `stepFrom starts from either end when the current entry is absent`() {
+        val ids = listOf("a", "b", "c")
+        assertEquals("b", stepFrom(ids, "a", 1))
+        assertEquals("c", stepFrom(ids, "a", -1))
+        assertEquals("a", stepFrom(ids, null, 1))
+        assertEquals("c", stepFrom(ids, "missing", -1))
+        assertNull(stepFrom(emptyList<String>(), null, -1))
     }
 }

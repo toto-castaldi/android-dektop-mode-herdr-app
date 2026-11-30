@@ -35,7 +35,9 @@ private val DESCRIPTIONS: Map<Shortcut, Int> = mapOf(
     Shortcut.NEXT_PANE to R.string.shortcut_next_pane,
     Shortcut.PREVIOUS_PANE to R.string.shortcut_previous_pane,
     Shortcut.TOGGLE_SIDEBAR to R.string.shortcut_toggle_sidebar,
-    Shortcut.HELP to R.string.shortcut_help
+    Shortcut.HELP to R.string.shortcut_help,
+    Shortcut.NEXT_AGENT to R.string.shortcut_next_agent,
+    Shortcut.PREVIOUS_AGENT to R.string.shortcut_previous_agent
 )
 
 /** The help panel: every shortcut of the app, and the keys that always go to the terminal. */
@@ -47,11 +49,11 @@ fun ShortcutHelpDialog(onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.shortcut_help_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp)) {
-                Shortcuts.all.forEach { (shortcut, keyCode) ->
+                Shortcuts.all.forEach { (shortcut, keys) ->
                     val description = DESCRIPTIONS[shortcut] ?: return@forEach
                     Row(Modifier.fillMaxWidth()) {
                         Text(
-                            Shortcuts.label(keyCode),
+                            keys,
                             fontFamily = FontFamily.Monospace,
                             modifier = Modifier.width(150.dp)
                         )

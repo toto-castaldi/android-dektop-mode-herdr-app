@@ -91,7 +91,7 @@ fun WorkspaceScreen(container: AppContainer, machineId: String, requests: AgentR
         shown,
         AgentPeek(requests.peek?.takeIf { it.machineId == machineId }, requests.onClosePeek),
         requests.select?.takeIf { it.machineId == machineId },
-        requests.onSelected,
+        requests.reports,
         requests.onSelectDone
     )
     WorkspaceContent(machine?.name.orEmpty(), state, actions, WorkspaceLinks(agents, window, host, terminals, status))
@@ -129,16 +129,22 @@ private fun rememberShownAgents(agents: AgentsManager, machineId: String): (Set<
 
 /**
  * What the agents sidebar and the agents' commands ask of a window: the pane to bring to the front, the agent to
- * peek at, the space and tab to select; [onSelected] is told the space the window shows.
+ * peek at, the space and tab to select; [reports] tell the window what the screen shows.
  */
 class AgentRequests(
     val focus: PaneFocus?,
     val peek: PeekRequest?,
     val select: WindowSelect? = null,
-    val onSelected: (String?) -> Unit = {},
+    val reports: ScreenReports = ScreenReports(),
     val onSelectDone: () -> Unit = {},
     val onClosePeek: () -> Unit
 )
+
+/**
+ * What the screen tells its window: the space it shows ([onSpace]) and the terminal the keyboard is in
+ * ([onTerminal]: the peek's, otherwise the focused pane's), from which the agent shortcuts move.
+ */
+class ScreenReports(val onSpace: (String?) -> Unit = {}, val onTerminal: (String?) -> Unit = {})
 
 /** The agent shown in peek over the current tab (none when [request] is null) and how the peek closes. */
 class AgentPeek(val request: PeekRequest? = null, val onClose: () -> Unit = {})
@@ -152,7 +158,7 @@ class AgentLink(
     val onShown: (Set<String>) -> Unit = {},
     val peek: AgentPeek = AgentPeek(),
     val select: WindowSelect? = null,
-    val onSelected: (String?) -> Unit = {},
+    val reports: ScreenReports = ScreenReports(),
     val onSelectDone: () -> Unit = {}
 )
 
@@ -300,12 +306,13 @@ private fun ReadyContent(
     }
 
     val space = spaces.firstOrNull { it.id == selectedSpace } ?: spaces.firstOrNull()
-    LaunchedEffect(space?.id) { agents.onSelected(space?.id) }
+    LaunchedEffect(space?.id) { agents.reports.onSpace(space?.id) }
     val tab = space?.let { s -> s.tabs.firstOrNull { it.id == selectedTabs[s.id] } ?: s.tabs.firstOrNull() }
     val peek = agents.peek.request
     // A terminal in peek is on screen too: looking at it there marks it as seen.
     val onScreen = tab?.terminals.orEmpty().toSet() + listOfNotNull(peek?.address)
     LaunchedEffect(onScreen) { agents.onShown(onScreen) }
+    ReportKeyboardTerminal(peek, tab, tabs, agents.reports)
     val controls = Controls(actions) { prompt = it }
     val spaceLabel = { index: Int, s: Space -> WorkspaceNames.displayName(s, state::cwdOf) ?: "${index + 1}" }
     val current = SpaceRef(space, tab, state, tabs)

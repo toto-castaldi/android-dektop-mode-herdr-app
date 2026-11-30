@@ -36,8 +36,10 @@ import io.github.totocastaldi.herdrdesktop.AppContainer
 import io.github.totocastaldi.herdrdesktop.R
 import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentState
 import io.github.totocastaldi.herdrdesktop.coreclient.agents.AgentView
+import io.github.totocastaldi.herdrdesktop.coreclient.machine.Machine
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.PaneLocation
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
+import io.github.totocastaldi.herdrdesktop.keyboard.stepFrom
 import kotlinx.coroutines.delay
 
 /** Request to bring a pane to the front; a new instance every time, so selecting the same agent again works. */
@@ -52,6 +54,54 @@ class PeekRequest(val machineId: String, val address: String, val name: String)
 /** One row of the sidebar: the agent, its machine's name and its pane, if it has one. */
 class AgentRow(val agent: AgentView, val machineName: String, val pane: PaneLocation?)
 
+/** An agent as the window knows it: its machine and the address of its terminal. */
+data class AgentKey(val machineId: String, val address: String)
+
+/** The rows of the sidebar and the agent the keyboard moves to (REQ-AGT-001). */
+object AgentRows {
+    /** The agents of every machine in the order of the configured [machines], with the pane of each. */
+    fun of(
+        machines: List<Machine>,
+        agents: Map<String, List<AgentView>>,
+        states: Map<String, WorkspaceState>
+    ): List<AgentRow> = machines.flatMap { machine ->
+        val workspace = (states[machine.id] as? WorkspaceState.Ready)?.workspace
+        agents[machine.id].orEmpty().map { AgentRow(it, machine.name, workspace?.paneOf(it.address)) }
+    }
+
+    /**
+     * The row [step] places after the [current] agent, wrapping around; when [current] is not listed, the first
+     * row going forward and the last one going back; null without rows.
+     */
+    fun step(rows: List<AgentRow>, current: AgentKey?, step: Int): AgentRow? {
+        val keys = rows.map { AgentKey(it.agent.machineId, it.agent.address) }
+        val target = stepFrom(keys, current, step) ?: return null
+        return rows[keys.indexOf(target)]
+    }
+}
+
+/** The sidebar's rows, kept up to date with the agents and the workspaces of every machine. */
+@Composable
+fun rememberAgentRows(container: AppContainer): List<AgentRow> {
+    val agents by container.agents.agents.collectAsState()
+    val machines by container.machines.machines.collectAsState()
+    val states = machines.associate { m ->
+        m.id to key(m.id) { container.workspaces.state(m.id).collectAsState().value }
+    }
+    return AgentRows.of(machines, agents, states)
+}
+
+/** Selects [row] as a click on it does: its pane to the front, or the agent in peek when it has no pane. */
+fun selectAgent(row: AgentRow, onOpen: (PaneFocus) -> Unit, onPeek: (PeekRequest) -> Unit) {
+    val agent = row.agent
+    val pane = row.pane
+    if (pane != null) {
+        onOpen(PaneFocus(agent.machineId, pane))
+    } else {
+        onPeek(PeekRequest(agent.machineId, agent.address, agent.name))
+    }
+}
+
 /**
  * Agents of every connected machine with their state (REQ-AGT-001); selecting one with a pane brings it to the
  * front, selecting one without a pane opens it in peek (REQ-AGT-002).
@@ -63,22 +113,7 @@ fun AgentSidebar(
     onPeek: (PeekRequest) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val agents by container.agents.agents.collectAsState()
-    val machines by container.machines.machines.collectAsState()
-    val rows = machines.flatMap { machine ->
-        val state = key(machine.id) { container.workspaces.state(machine.id).collectAsState().value }
-        val workspace = (state as? WorkspaceState.Ready)?.workspace
-        agents[machine.id].orEmpty().map { AgentRow(it, machine.name, workspace?.paneOf(it.address)) }
-    }
-    AgentSidebarContent(rows, modifier) { row ->
-        val agent = row.agent
-        val pane = row.pane
-        if (pane != null) {
-            onOpen(PaneFocus(agent.machineId, pane))
-        } else {
-            onPeek(PeekRequest(agent.machineId, agent.address, agent.name))
-        }
-    }
+    AgentSidebarContent(rememberAgentRows(container), modifier) { selectAgent(it, onOpen, onPeek) }
 }
 
 /**
