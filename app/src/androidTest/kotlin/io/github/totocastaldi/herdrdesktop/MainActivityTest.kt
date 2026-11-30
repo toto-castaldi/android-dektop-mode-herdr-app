@@ -4,6 +4,8 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -19,10 +21,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.totocastaldi.herdrdesktop.coreclient.keys.SshKeyStore
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.LocalMachine
+import io.github.totocastaldi.herdrdesktop.machines.MachinePrefs
+import io.github.totocastaldi.herdrdesktop.machines.USE_THIS_DEVICE_TAG
 import io.github.totocastaldi.herdrdesktop.machines.machineRowTag
 import io.github.totocastaldi.herdrdesktop.panel.PanelTags
 import io.github.totocastaldi.herdrdesktop.settings.SettingsSection
 import io.github.totocastaldi.herdrdesktop.settings.SettingsTags
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,6 +40,42 @@ class MainActivityTest {
 
     private fun text(id: Int) = composeRule.activity.getString(id)
 
+    private val container get() = (composeRule.activity.application as HerdrApp).container
+
+    /** Runs [block] with "Use this device" set to [enabled], then gives the device back its own setting. */
+    private fun withThisDevice(enabled: Boolean, block: () -> Unit) {
+        val before = container.machines.localEnabled.value
+        composeRule.runOnUiThread { container.setUseThisDevice(enabled) }
+        composeRule.waitForIdle()
+        try {
+            block()
+        } finally {
+            composeRule.runOnUiThread { container.setUseThisDevice(before) }
+        }
+    }
+
+    private val localRow get() = hasText(text(R.string.local_machine_name)) and
+        hasAnyAncestor(hasTestTag(machineRowTag(LocalMachine.ID)))
+
+    @Test
+    fun useThisDeviceShowsAndHidesTheLocalMachineAndIsRemembered() = withThisDevice(false) {
+        composeRule.onNodeWithTag(USE_THIS_DEVICE_TAG).assertIsOff()
+        composeRule.onNode(localRow).assertDoesNotExist()
+
+        composeRule.onNodeWithTag(USE_THIS_DEVICE_TAG).performClick()
+        composeRule.onNodeWithTag(USE_THIS_DEVICE_TAG).assertIsOn()
+        composeRule.onNode(localRow).assertIsDisplayed()
+        assertTrue(MachinePrefs(composeRule.activity).load())
+
+        composeRule.onNodeWithTag(USE_THIS_DEVICE_TAG).performClick()
+        composeRule.onNodeWithTag(USE_THIS_DEVICE_TAG).assertIsOff()
+        composeRule.onNode(localRow).assertDoesNotExist()
+        assertFalse(MachinePrefs(composeRule.activity).load())
+        // Hidden everywhere: not in the side panel either, and not connected.
+        composeRule.onNodeWithText(text(R.string.local_machine_name)).assertDoesNotExist()
+        assertFalse(LocalMachine.ID in container.connections.sessions.value)
+    }
+
     @Test
     fun showsMachinesScreen() {
         composeRule.onNodeWithText(text(R.string.machines_title)).assertIsDisplayed()
@@ -41,18 +83,15 @@ class MainActivityTest {
     }
 
     @Test
-    fun localMachineIsListedWithItsFixedEndpointAndCannotBeEdited() {
+    fun localMachineIsListedWithItsFixedEndpointAndCannotBeEdited() = withThisDevice(true) {
         // The side panel lists the machine too: the card of the machines' configuration is the one checked.
-        composeRule.onNode(
-            hasText(text(R.string.local_machine_name)) and hasAnyAncestor(hasTestTag(machineRowTag(LocalMachine.ID)))
-        ).assertIsDisplayed()
+        composeRule.onNode(localRow).assertIsDisplayed()
         composeRule.onNodeWithText(
             composeRule.activity.getString(R.string.local_machine_endpoint, "droid@127.0.0.1:2222")
         )
             .assertIsDisplayed()
         composeRule.onNodeWithText(text(R.string.local_setup)).assertIsDisplayed()
         // Only the local machine is listed: no edit or remove action is offered for it.
-        val container = (composeRule.activity.application as HerdrApp).container
         if (container.machines.machines.value.size == 1) {
             composeRule.onNodeWithText(text(R.string.machine_edit)).assertDoesNotExist()
             composeRule.onNodeWithText(text(R.string.machine_remove)).assertDoesNotExist()
@@ -60,8 +99,7 @@ class MainActivityTest {
     }
 
     @Test
-    fun setupDialogShowsTheCommandWithTheAppKey() {
-        val container = (composeRule.activity.application as HerdrApp).container
+    fun setupDialogShowsTheCommandWithTheAppKey() = withThisDevice(true) {
         composeRule.onNodeWithText(text(R.string.local_setup)).performClick()
         composeRule.onNodeWithText(text(R.string.local_setup_title)).assertIsDisplayed()
         val key = container.keys.publicKey(SshKeyStore.DEFAULT_ALIAS)

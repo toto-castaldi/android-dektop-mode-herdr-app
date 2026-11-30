@@ -14,11 +14,13 @@ import io.github.totocastaldi.herdrdesktop.coreclient.keys.AndroidKeystoreSshKey
 import io.github.totocastaldi.herdrdesktop.coreclient.keys.SecretCipher
 import io.github.totocastaldi.herdrdesktop.coreclient.keys.SshKeyStore
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.FileMachineStore
+import io.github.totocastaldi.herdrdesktop.coreclient.machine.LocalMachine
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.MachineRepository
 import io.github.totocastaldi.herdrdesktop.coreclient.ssh.SshlibTransport
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceManager
 import io.github.totocastaldi.herdrdesktop.machines.AndroidLocalNetworkAccess
 import io.github.totocastaldi.herdrdesktop.machines.LinuxTerminal
+import io.github.totocastaldi.herdrdesktop.machines.MachinePrefs
 import io.github.totocastaldi.herdrdesktop.terminal.FrameObserver
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -41,9 +43,10 @@ class AppContainer(app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val keys: SshKeyStore = AndroidKeystoreSshKeys()
     val secrets: SecretCipher = AndroidKeystoreSecretCipher()
-    val machines = MachineRepository(FileMachineStore(File(app.filesDir, "machines.json"))).also {
-        it.ensureLocal(app.getString(R.string.local_machine_name))
-    }
+    val machines = MachineRepository(
+        FileMachineStore(File(app.filesDir, "machines.json")),
+        option = MachinePrefs(app)
+    ).also { it.ensureLocal(app.getString(R.string.local_machine_name)) }
     val linuxTerminal = LinuxTerminal(app)
     val localNetwork = AndroidLocalNetworkAccess(app)
     private val ssh = SshlibTransport(keys, secrets)
@@ -88,6 +91,17 @@ class AppContainer(app: Application) {
     /** Machines whose host key is already confirmed are connected at start. */
     fun connectConfirmedMachines() {
         machines.machines.value.filter { it.hostKey != null }.forEach { connections.connect(it.id) }
+    }
+
+    /**
+     * The "Use this device" option (REQ-CONN-002), effective at once: enabled, the local machine appears and
+     * connects if its host key is confirmed; disabled, the app closes its connection to the local core, whose
+     * terminals keep running, and the windows showing it go back to another machine.
+     */
+    fun setUseThisDevice(enabled: Boolean) {
+        if (!enabled) connections.forget(LocalMachine.ID)
+        machines.setLocalEnabled(enabled)
+        if (enabled && machines.get(LocalMachine.ID)?.hostKey != null) connections.connect(LocalMachine.ID)
     }
 
     private companion object {
