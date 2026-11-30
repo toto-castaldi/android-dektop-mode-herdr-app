@@ -1,18 +1,28 @@
 package io.github.totocastaldi.herdrdesktop
 
+import android.os.SystemClock
+import android.view.KeyEvent
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import io.github.totocastaldi.herdrdesktop.coreclient.keys.SshKeyStore
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.LocalMachine
 import io.github.totocastaldi.herdrdesktop.machines.machineRowTag
+import io.github.totocastaldi.herdrdesktop.panel.PanelTags
+import io.github.totocastaldi.herdrdesktop.settings.SettingsSection
+import io.github.totocastaldi.herdrdesktop.settings.SettingsTags
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,5 +95,58 @@ class MainActivityTest {
         container.machines.remove(saved.id)
         composeRule.waitForIdle()
         composeRule.onNodeWithText(name).assertDoesNotExist()
+    }
+
+    @Test
+    fun settingsAddsAndRemovesAMachineAndClosesWithEsc() {
+        val name = "ui-test-settings-machine"
+        val container = (composeRule.activity.application as HerdrApp).container
+        composeRule.onNodeWithTag(PanelTags.SETTINGS).performClick()
+        composeRule.onNodeWithTag(SettingsTags.WINDOW).assertIsDisplayed()
+        composeRule.onNodeWithTag(SettingsSection.MACHINES.tag).assertIsSelected()
+        val inSettings = hasAnyAncestor(hasTestTag(SettingsTags.CONTENT))
+        // Without an open machine the configuration is under the window: only the one in it is composed.
+        composeRule.onAllNodesWithText(text(R.string.key_title)).assertCountEquals(1)
+        composeRule.onNode(hasText(text(R.string.key_title)) and inSettings).assertIsDisplayed()
+
+        composeRule.onNode(hasText(text(R.string.machine_add)) and inSettings).performClick()
+        composeRule.onNodeWithText(text(R.string.field_name)).performTextInput(name)
+        composeRule.onNodeWithText(text(R.string.field_host)).performTextInput("192.0.2.2")
+        composeRule.onNodeWithText(text(R.string.field_user)).performTextInput("tester")
+        composeRule.onNodeWithText(text(R.string.auth_password)).performClick()
+        composeRule.onNode(
+            hasText(text(R.string.field_password)) and hasSetTextAction()
+        ).performTextInput("not-a-real-password")
+        composeRule.onNodeWithText(text(R.string.save)).performClick()
+        val saved = container.machines.machines.value.first { it.name == name }
+        val row = hasAnyAncestor(hasTestTag(machineRowTag(saved.id)))
+        composeRule.onNode(hasText(name) and row and inSettings).assertIsDisplayed()
+
+        composeRule.onNode(hasText(text(R.string.machine_remove)) and row).performClick()
+        composeRule.onNode(hasText(text(R.string.machine_remove)) and !inSettings).performClick()
+        composeRule.waitUntil(TIMEOUT_MILLIS) { container.machines.machines.value.none { it.name == name } }
+        composeRule.onNodeWithTag(machineRowTag(saved.id)).assertDoesNotExist()
+
+        // Esc closes the settings and the window shows again what it showed before.
+        val now = SystemClock.uptimeMillis()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE, 0))
+        instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE, 0))
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(SettingsTags.WINDOW).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.machines_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun theCloseIconClosesTheSettings() {
+        composeRule.onNodeWithTag(PanelTags.SETTINGS).performClick()
+        composeRule.onNodeWithTag(SettingsTags.WINDOW).assertIsDisplayed()
+        composeRule.onNodeWithTag(SettingsTags.CLOSE).performClick()
+        composeRule.onNodeWithTag(SettingsTags.WINDOW).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.key_title)).assertIsDisplayed()
+    }
+
+    private companion object {
+        const val TIMEOUT_MILLIS = 5_000L
     }
 }

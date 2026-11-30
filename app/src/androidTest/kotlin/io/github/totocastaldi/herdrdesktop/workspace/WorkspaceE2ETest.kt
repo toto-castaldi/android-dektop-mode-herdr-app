@@ -2,10 +2,13 @@ package io.github.totocastaldi.herdrdesktop.workspace
 
 import android.app.ActivityOptions
 import android.content.Intent
+import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -30,8 +33,11 @@ import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceClient
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceCodec
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceNames
 import io.github.totocastaldi.herdrdesktop.coreclient.workspace.WorkspaceState
+import io.github.totocastaldi.herdrdesktop.machines.machineRowTag
+import io.github.totocastaldi.herdrdesktop.panel.PanelTags
 import io.github.totocastaldi.herdrdesktop.panel.newSpaceTag
 import io.github.totocastaldi.herdrdesktop.panel.spaceTag
+import io.github.totocastaldi.herdrdesktop.settings.SettingsTags
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonNull
@@ -117,6 +123,8 @@ class WorkspaceE2ETest {
         val secondTerminal = workspace(target).spaces.single().tabs[1].terminals.single()
         assertEquals("/tmp", terminals(target)[secondTerminal])
         step()
+
+        settingsLeaveTheSpaceAsItWas(target, setOf(firstTerminal, secondTerminal))
 
         // Rename space and tab; move the second tab first.
         rename("${spaceTag(checkNotNull(machine).id, 0)}-menu", "Progetto")
@@ -242,6 +250,34 @@ class WorkspaceE2ETest {
     private fun menu(menuTag: String, item: Int) {
         rule.onNodeWithTag(menuTag).performClick()
         rule.onNodeWithText(text(item)).performClick()
+    }
+
+    /** Settings opens over the space; closing it (Esc) leaves space, tabs and terminals as they were. */
+    private fun settingsLeaveTheSpaceAsItWas(target: Machine, running: Set<String>) {
+        val beforeSettings = workspace(target)
+        rule.onNodeWithTag(PanelTags.SETTINGS).performClick()
+        rule.onNode(hasTestTag(machineRowTag(target.id)) and hasAnyAncestor(hasTestTag(SettingsTags.CONTENT)))
+            .assertExists()
+        step()
+        escape()
+        rule.onNodeWithTag(SettingsTags.WINDOW).assertDoesNotExist()
+        rule.onNodeWithTag("tab-1-menu").assertExists()
+        assertEquals(beforeSettings, workspace(target))
+        assertEquals(running, terminals(target).keys)
+        // Open on the machine closes the settings and shows the machine.
+        rule.onNodeWithTag(PanelTags.SETTINGS).performClick()
+        rule.onNodeWithTag("open-${target.id}").performClick()
+        rule.onNodeWithTag(SettingsTags.WINDOW).assertDoesNotExist()
+        rule.onNodeWithTag("tab-1-menu").assertExists()
+        step()
+    }
+
+    private fun escape() {
+        val now = SystemClock.uptimeMillis()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE, 0))
+        instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ESCAPE, 0))
+        rule.waitForIdle()
     }
 
     private fun step() {
