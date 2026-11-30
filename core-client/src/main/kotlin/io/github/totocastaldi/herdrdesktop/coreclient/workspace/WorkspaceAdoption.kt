@@ -21,9 +21,9 @@ object WorkspaceAdoption {
      *   the one of the label when the document does not use it yet. A space the document does not have, and
      *   the desktop app's `herdr.space`/`herdr.tab`, are ignored;
      * - a pane whose terminal is live but has no `herdr-desktop-android.space` any more is removed from the
-     *   document (closing its tab when it was the last pane);
-     * - a pane whose terminal is in [ended] is removed in the same way, as when the user closes it; the space
-     *   stays even without tabs.
+     *   document (closing its tab when it was the last pane, and its space when that was the last tab);
+     * - a pane whose terminal is in [ended] is removed in the same way, as when the user closes it; the last
+     *   tab of a space closes the space (REQ-WS-001).
      *
      * [ended] defaults to the ended terminals of [ws]; when [ws] may have been written after [terminals] were
      * listed, pass the ones of the document read before listing, so that a terminal started meanwhile by

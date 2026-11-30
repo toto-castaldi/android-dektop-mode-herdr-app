@@ -45,7 +45,10 @@ class WorkspaceClient(internal val rpc: CoreRpc, internal val ids: IdGenerator =
     suspend fun moveTab(spaceId: String, tabId: String, toIndex: Int) =
         document.update { WorkspaceEdits.moveTab(it, spaceId, tabId, toIndex) }
 
-    /** Removes the tab from the document, then ends its terminals on the core. */
+    /**
+     * Removes the tab from the document, then ends its terminals on the core; the last tab of a space closes
+     * the space, as [closeSpace] does.
+     */
     suspend fun closeTab(spaceId: String, tabId: String): WorkspaceSnapshot {
         var ended = emptyList<String>()
         val snapshot = document.update { ws ->
