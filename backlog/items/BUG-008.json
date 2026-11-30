@@ -1,0 +1,33 @@
+{
+  "id": "BUG-008",
+  "title": "Alt+Up e Alt+Down nel terminale non hanno effetto",
+  "version": "v0.2.0",
+  "epic": "EPIC-005",
+  "module": "MOD-003",
+  "type": "Bug",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-DM-002"
+  ],
+  "design_references": [
+    "design/terminal",
+    "design/test-strategy"
+  ],
+  "description": "Con la tastiera fisica in Desktop Mode, premere Alt+Up o Alt+Down in un pane non produce alcun effetto: il programma nel terminale (per esempio un agente o la sua interfaccia, che usa Alt+Up/Alt+Down per spostarsi tra un agente e l'altro) non reagisce. REQ-DM-002 chiede che Alt e le frecce con modificatori arrivino al terminale attivo con le sequenze attese.",
+  "found_in": "v0.2.0",
+  "steps_to_reproduce": "1. Collegare la tastiera fisica al Pixel 11 Pro in Desktop Mode. 2. Aprire uno spazio su una macchina con herdr-core e un pane con un programma che usa Alt+Up/Alt+Down (o 'cat -v' per vedere le sequenze ricevute). 3. Premere Alt+Up e Alt+Down nel pane con il focus.",
+  "expected": "Il programma riceve Alt+Up e Alt+Down con le sequenze attese secondo le modalità del terminale (legacy: ESC [ 1 ; 3 A e ESC [ 1 ; 3 B; kitty keyboard se attiva) e reagisce come nell'app desktop Herdr, per esempio spostandosi tra un agente e l'altro.",
+  "actual": "Non succede nulla: il programma non reagisce ad Alt+Up e Alt+Down.",
+  "acceptance_criteria": [
+    "Nel pane con il focus Alt+Up e Alt+Down arrivano al programma con le sequenze attese per le modalità del terminale (legacy e kitty keyboard), anche con la ripetizione del tasto; l'app non li usa come scorciatoie.",
+    "La causa (tasto perso prima del terminale, traduzione in AndroidKeys, codifica dei modificatori o invio al core) è individuata e descritta nell'outcome.",
+    "Test di regressione unitario (per esempio in AndroidKeysTest) che verifica la traduzione e la codifica di Alt+Up e Alt+Down; i test esistenti restano verdi.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con tastiera fisica e un herdr-core reale: le sequenze arrivano (cat -v) e un programma che usa Alt+Up/Alt+Down per passare tra gli agenti reagisce come nell'app desktop Herdr.",
+    "design/terminal.md è aggiornato se la correzione cambia la gestione della tastiera fisica."
+  ],
+  "remarks": [
+    "Segnalato dall'utente il 2026-11-30: con Alt+Up e Alt+Down si aspetta di spostarsi tra un agente e l'altro, come nell'app desktop Herdr. Requisito REQ-DM-002 confermato: Alt+frecce restano al terminale, non diventano scorciatoie dell'app."
+  ]
+}
