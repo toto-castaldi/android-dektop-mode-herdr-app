@@ -2,7 +2,6 @@ package io.github.totocastaldi.herdrdesktop.workspace
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,7 +10,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -28,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -84,7 +81,7 @@ fun WorkspaceScreen(container: AppContainer, machineId: String, requests: AgentR
     val branch = remember(rpc) {
         rpc?.let { GitBranch(it) }?.let { git -> BranchReader { address, cwd -> git.read(address, cwd) } }
     }
-    val status = StatusLink(StatusBarModel.agentCount(machineIds, allAgents), branch)
+    val status = StatusLink(StatusBarModel.agentCount(machineIds, allAgents), branch, window.keyboard.onHelp)
     val agents = AgentLink(
         requests.focus?.takeIf { it.machineId == machineId },
         shown,
@@ -227,27 +224,19 @@ fun WorkspaceContent(
         return
     }
     Surface(Modifier.fillMaxSize()) {
+        // At the top only the space's tabs: the machine is named by the status bar (REQ-WS-001, REQ-WS-005).
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    machineName,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f).padding(start = 8.dp)
-                )
-                links.window.keyboard.onHelp?.let { onHelp ->
-                    TextButton(onClick = onHelp, Modifier.testTag("shortcut-help-button")) {
-                        Text(stringResource(R.string.shortcut_help_button))
-                    }
-                }
-            }
-            HorizontalDivider()
             when (state) {
-                WorkspaceState.Unavailable -> Message(stringResource(R.string.workspace_unavailable))
+                WorkspaceState.Unavailable ->
+                    MachineMessage(stringResource(R.string.workspace_unavailable), machineName, links)
 
-                WorkspaceState.Loading -> Message(stringResource(R.string.workspace_loading))
+                WorkspaceState.Loading ->
+                    MachineMessage(stringResource(R.string.workspace_loading), machineName, links)
 
-                is WorkspaceState.Failed -> Message(
-                    stringResource(R.string.workspace_failed, failureText(state.reason))
+                is WorkspaceState.Failed -> MachineMessage(
+                    stringResource(R.string.workspace_failed, failureText(state.reason)),
+                    machineName,
+                    links
                 )
 
                 is WorkspaceState.Ready ->

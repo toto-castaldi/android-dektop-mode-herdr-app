@@ -5,10 +5,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -163,7 +165,10 @@ class StatusBarTest {
             MaterialTheme {
                 val empty = WorkspaceState.Ready(Workspace(emptyList()), emptyMap())
                 val links =
-                    WorkspaceLinks(window = WindowOptions(noSpaceMachine = "jarvis"), status = StatusLink(2, reader))
+                    WorkspaceLinks(
+                        window = WindowOptions(noSpaceMachine = "jarvis"),
+                        status = StatusLink(2, reader) {}
+                    )
                 WorkspaceContent("walle", empty, actions, links)
             }
         }
@@ -173,6 +178,7 @@ class StatusBarTest {
         rule.onNodeWithTag(StatusBarTags.BRANCH).assertDoesNotExist()
         rule.onNodeWithTag(StatusBarTags.BRANCH_ICON).assertDoesNotExist()
         rule.onNodeWithTag(StatusBarTags.MACHINE_ICON).assertIsDisplayed()
+        rule.onNodeWithTag(StatusBarTags.SHORTCUTS).assertIsDisplayed()
         // The message takes the whole main part: no bar with the machine's name above it.
         rule.onNodeWithText("walle").assertDoesNotExist()
         assertTrue(asked.isEmpty())
@@ -186,5 +192,57 @@ class StatusBarTest {
         rule.onNodeWithTag(StatusBarTags.MACHINE).assertIsDisplayed()
         rule.onNodeWithTag(StatusBarTags.AGENTS).assertTextEquals(agents(0))
         rule.onNodeWithTag(StatusBarTags.BRANCH).assertDoesNotExist()
+        rule.onNodeWithTag(StatusBarTags.SHORTCUTS).assertDoesNotExist()
+    }
+
+    @Test
+    fun atTheTopOnlyTheTabsAndShortcutsAtTheRightOfTheBar() {
+        var opened = 0
+        rule.setContent {
+            MaterialTheme {
+                val links = WorkspaceLinks(status = StatusLink(3, reader) { opened++ })
+                WorkspaceContent("walle", state(), actions, links)
+            }
+        }
+        rule.waitUntil { asked.isNotEmpty() }
+        // The machine is named once, in the status bar: no row with its name above the tabs (US-033).
+        rule.onAllNodesWithText("walle").assertCountEquals(1)
+        rule.onNodeWithTag(StatusBarTags.MACHINE).assertTextEquals("walle")
+        val tab = rule.onNodeWithTag("tab-0").getUnclippedBoundsInRoot()
+        assertTrue(tab.top <= 16.dp)
+        val bar = rule.onNodeWithTag(StatusBarTags.BAR).getUnclippedBoundsInRoot()
+        val agents = rule.onNodeWithTag(StatusBarTags.AGENTS).getUnclippedBoundsInRoot()
+        val button = rule.onNodeWithTag(StatusBarTags.SHORTCUTS).getUnclippedBoundsInRoot()
+        rule.onNodeWithTag(StatusBarTags.SHORTCUTS).assertTextEquals(text(R.string.shortcut_help_button))
+        assertTrue(button.left > agents.right)
+        assertTrue(bar.right - button.right <= 16.dp)
+        assertTrue(button.top >= bar.top && button.bottom <= bar.bottom)
+        rule.onNodeWithTag(StatusBarTags.SHORTCUTS).performClick()
+        rule.waitForIdle()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun withoutTabsReadyTheMessageHasTheBarWithTheMachine() {
+        var shown by mutableStateOf<WorkspaceState>(WorkspaceState.Loading)
+        rule.setContent {
+            MaterialTheme {
+                WorkspaceContent("walle", shown, actions, WorkspaceLinks(status = StatusLink(2, reader) {}))
+            }
+        }
+        val messages = listOf(
+            WorkspaceState.Loading to text(R.string.workspace_loading),
+            WorkspaceState.Unavailable to text(R.string.workspace_unavailable)
+        )
+        messages.forEach { (state, message) ->
+            shown = state
+            rule.waitForIdle()
+            rule.onNodeWithText(message).assertIsDisplayed()
+            rule.onNodeWithTag(StatusBarTags.MACHINE).assertTextEquals("walle")
+            rule.onNodeWithTag(StatusBarTags.AGENTS).assertTextEquals(agents(2))
+            rule.onNodeWithTag(StatusBarTags.SHORTCUTS).assertIsDisplayed()
+            rule.onNodeWithTag(StatusBarTags.BRANCH).assertDoesNotExist()
+        }
+        assertTrue(asked.isEmpty())
     }
 }

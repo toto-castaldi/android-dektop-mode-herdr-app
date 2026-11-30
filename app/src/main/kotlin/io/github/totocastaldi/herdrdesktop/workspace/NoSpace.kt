@@ -39,6 +39,16 @@ internal fun Message(text: String) {
     Box(Modifier.fillMaxSize().padding(24.dp)) { Text(text) }
 }
 
+/** A message of the machine's screen without tabs ready, with the status bar naming the machine below. */
+@Composable
+internal fun MachineMessage(text: String, machineName: String, links: WorkspaceLinks) {
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) { Message(text) }
+        HorizontalDivider()
+        StatusBar(machineName, null, links.status)
+    }
+}
+
 /**
  * What the window shows at the right of the panel while it shows no space (REQ-WS-001): the message, centred,
  * and the status bar with the machine [machineName] (none when null) and the number of agents (REQ-WS-005);
