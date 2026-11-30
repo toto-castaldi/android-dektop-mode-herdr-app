@@ -269,12 +269,15 @@ private fun MachineRow(
                     if (local != null) stringResource(R.string.local_machine_endpoint, endpoint) else endpoint,
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Text(
-                    statusText(status),
-                    color = statusColor(status),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.testTag(machineStatusTag(machine.id))
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StatusDot(status, Modifier.padding(end = 8.dp).testTag(machineDotTag(machine.id)))
+                    Text(
+                        statusText(status),
+                        color = statusColor(status),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.testTag(machineStatusTag(machine.id))
+                    )
+                }
                 if (local != null) LocalMachineHelp(status, local)
                 CoreInstallHelp(status, actions.proposeCore)
                 if (status == MachineStatus.LocalNetworkDenied) LocalNetworkDeniedHelp(openAppSettings)

@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-022-cerchio-stato-connessione",
   "dependencies": [
     "US-021"
   ],
@@ -29,5 +30,8 @@
   ],
   "remarks": [
     "Cambio di scope di v0.2.0 concordato con l'utente il 2026-11-30. Riferimento visivo: ~/tmp/screenshots/green-dot-connetted.png (pannello dell'app desktop Herdr)."
-  ]
+  ],
+  "outcome": "Nella sezione Spaces del pannello ogni macchina mostra un cerchio di 8 dp al posto del testo di stato (StatusDot in app/machines): verde (colore del tema LocalConnectionColors) solo con MachineStatus.Connected, anche con aggiornamento disponibile, grigio (outline del tema) in ogni altro stato; in Settings > Machines lo stesso cerchio sta accanto al testo di stato per esteso. Descrizioni per l'accessibilita' connected / not connected in status_dot_connected / status_dot_not_connected. StatusDotTest (unit) copre la mappatura per tutti gli stati e fallisce se se ne aggiunge uno. PanelTest adattato (descrizione del cerchio, nessun testo di stato nel pannello) con theDotFollowsTheConnection (Connecting -> Connected con aggiornamento -> Disconnected) e MainActivityTest (cerchio grigio accanto allo stato di una macchina mai raggiunta): 20 test passati sul Pixel 11 Pro con am instrument dopo l'integrazione di main. Verifica visiva in Desktop Mode sul monitor esterno: crilin e walle connesse con cerchio verde nel pannello e in Machines; Disconnect su crilin rende grigio il cerchio subito in entrambi i punti ('Not connected'), Connect lo riporta verde senza riavvio. Gate completo passato; logcat senza chiavi, password o contenuto dei terminali; nessuna nuova dipendenza. design/context.md aggiornato.",
+  "changelog": "Changed: nel pannello laterale lo stato di ogni macchina è un cerchio verde (connessa) o grigio, anche accanto allo stato in Settings",
+  "closed_at": "2026-11-30"
 }

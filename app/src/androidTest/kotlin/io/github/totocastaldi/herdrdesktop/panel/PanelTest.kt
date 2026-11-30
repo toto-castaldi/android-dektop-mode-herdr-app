@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
@@ -223,11 +224,33 @@ class PanelTest {
         rule.onNodeWithText("walle").assertIsDisplayed()
         rule.onNodeWithText("crilin").assertIsDisplayed()
         rule.onNodeWithText("offline").assertIsDisplayed()
-        rule.onNodeWithTag(panelStatusTag("m3")).assertTextEquals(text(R.string.status_auth_failed))
+        rule.onNodeWithTag(panelStatusTag("m1")).assertContentDescriptionEquals(text(R.string.status_dot_connected))
+        rule.onNodeWithTag(panelStatusTag("m3")).assertContentDescriptionEquals(text(R.string.status_dot_not_connected))
+        rule.onNodeWithText(text(R.string.status_auth_failed)).assertDoesNotExist()
         rule.onNodeWithTag(spaceTag("m1", 0)).assertTextEquals("herdr")
         rule.onNodeWithTag(spaceTag("m1", 1)).assertTextEquals("Server")
         rule.onNodeWithTag(spaceTag("m2", 0)).assertTextEquals("Laptop")
         rule.onNodeWithTag(newSpaceTag("m3")).assertIsNotEnabled()
+    }
+
+    @Test
+    fun theDotFollowsTheConnection() {
+        var status: MachineStatus by mutableStateOf(MachineStatus.Connecting)
+        rule.setContent {
+            MaterialTheme {
+                SpacesSection(
+                    listOf(MachineGroup(walle, status, emptyList(), canCreate = false)),
+                    null,
+                    SpacesCallbacks(onSelect = {}, onCreate = {}, actionsOf = ::actions)
+                )
+            }
+        }
+        val dot = rule.onNodeWithTag(panelStatusTag("m1"))
+        dot.assertContentDescriptionEquals(text(R.string.status_dot_not_connected))
+        status = MachineStatus.Connected(null, "0.9.0", availableUpdate = "0.10.0")
+        dot.assertContentDescriptionEquals(text(R.string.status_dot_connected))
+        status = MachineStatus.Disconnected
+        dot.assertContentDescriptionEquals(text(R.string.status_dot_not_connected))
     }
 
     @Test

@@ -2,6 +2,7 @@ package io.github.totocastaldi.herdrdesktop
 
 import android.os.SystemClock
 import android.view.KeyEvent
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
@@ -24,7 +25,9 @@ import io.github.totocastaldi.herdrdesktop.coreclient.keys.SshKeyStore
 import io.github.totocastaldi.herdrdesktop.coreclient.machine.LocalMachine
 import io.github.totocastaldi.herdrdesktop.machines.MachinePrefs
 import io.github.totocastaldi.herdrdesktop.machines.USE_THIS_DEVICE_TAG
+import io.github.totocastaldi.herdrdesktop.machines.machineDotTag
 import io.github.totocastaldi.herdrdesktop.machines.machineRowTag
+import io.github.totocastaldi.herdrdesktop.machines.machineStatusTag
 import io.github.totocastaldi.herdrdesktop.panel.PanelTags
 import io.github.totocastaldi.herdrdesktop.settings.CONFIRM_CLOSE_TAG
 import io.github.totocastaldi.herdrdesktop.settings.GeneralPrefs
@@ -179,6 +182,10 @@ class MainActivityTest {
         val saved = container.machines.machines.value.first { it.name == name }
         composeRule.onNode(hasText(name) and hasAnyAncestor(hasTestTag(machineRowTag(saved.id)))).assertIsDisplayed()
         composeRule.onNodeWithText("tester@192.0.2.1:22").assertIsDisplayed()
+        // A machine never reached shows the grey dot next to its full status (REQ-WS-004).
+        composeRule.onNodeWithTag(machineDotTag(saved.id))
+            .assertContentDescriptionEquals(text(R.string.status_dot_not_connected))
+        composeRule.onNodeWithTag(machineStatusTag(saved.id)).assertIsDisplayed()
 
         container.connections.forget(saved.id)
         container.machines.remove(saved.id)
