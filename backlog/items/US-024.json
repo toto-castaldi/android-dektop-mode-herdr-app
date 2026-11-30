@@ -6,7 +6,7 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "In Progress",
+  "status": "Done",
   "branch": "us/US-024-icone-barra-di-stato",
   "dependencies": [
     "US-018"
@@ -30,5 +30,8 @@
   ],
   "remarks": [
     "Cambio di scope di v0.2.0 concordato con l'utente il 2026-11-30. Riferimento visivo: ~/tmp/screenshots/footbar-graphics.png (barra di stato dell'app desktop Herdr: icona server + walle, icona branch + main, pallino + 1 agent)."
-  ]
+  ],
+  "outcome": "Barra di stato con icone: server (ic_server) + macchina, branch (ic_git_branch) + branch del pane in primo piano, pallino Compose + 'N agents' (plural status_agents), in fila da sinistra a 16 dp, icone 14 dp e testo labelMedium in onSurfaceVariant; icone vettoriali disegnate per il progetto (Apache-2.0), nessuna nuova dipendenza; descrizioni 'machine', 'git branch', 'agents' in risorse stringa. Senza branch spariscono testo e icona senza lasciare spazio; aggiornamenti invariati rispetto a US-018. Il conteggio agenti segue il branch invece di stare a destra, come nello screenshot di riferimento. StatusBarTest adattato (ordine e presenza delle icone, nuovo withoutABranchItsIconLeavesNoGap) e MainActivityTest: 13 test OK sul Pixel 11 Pro via am instrument. Verificato sul Pixel 11 Pro in Desktop Mode (monitor esterno) con herdr-core 0.1.22 reale: walle/arturobot in /home/toto/scm-projects/arturobot mostra 'walle · main · 2 agents' come lo screenshot; crilin/toto in /home/toto mostra 'crilin · 2 agents' senza icona del branch; senza spazio aperto 'crilin · 2 agents'. Logcat dell'app senza chiavi né password. Gate verde. design/context.md aggiornato.",
+  "changelog": "Changed: la barra di stato mostra icone di server, branch git e un pallino prima di macchina, branch e numero di agenti",
+  "closed_at": "2026-11-30"
 }
