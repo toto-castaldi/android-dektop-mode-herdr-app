@@ -33,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -119,8 +121,16 @@ internal fun TabPanes(
     }
 
     val focusState = PaneFocusState(focused, requesters, focus)
-    val scope = PaneScope(TabRef(spaceId, tab, state), controls, host, terminals, focusState)
-    Box(Modifier.fillMaxSize()) { scope.Node(tab.root, Modifier.fillMaxSize()) }
+    // The axis of the divider being dragged: its double arrow covers the whole tab until the drag ends,
+    // also over the terminals the pointer crosses.
+    var dragging by remember(tab.id) { mutableStateOf<Axis?>(null) }
+    val scope = PaneScope(TabRef(spaceId, tab, state), controls, host, terminals, focusState) { dragging = it }
+    // Always attached, so that it already knows the pointer is over the tab when a drag starts.
+    val icon = Modifier.pointerHoverIcon(
+        dragging?.let(::dividerIcon) ?: PointerIcon.Default,
+        overrideDescendants = dragging != null
+    )
+    Box(Modifier.fillMaxSize().then(icon)) { scope.Node(tab.root, Modifier.fillMaxSize()) }
 }
 
 /**
@@ -189,6 +199,18 @@ internal fun terminalMessage(status: PaneTerminalState): String? = when (status)
     is PaneTerminalState.Failed -> stringResource(R.string.pane_failed, failureText(status.reason))
 }
 
+/**
+ * The pointer over a divider of a split along [axis] (REQ-DM-003): the double arrow in the direction the divider
+ * moves, left and right between panes side by side, up and down between panes one above the other.
+ */
+internal fun dividerIcon(axis: Axis): PointerIcon = PointerIcon(
+    if (axis == Axis.ROW) {
+        android.view.PointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW
+    } else {
+        android.view.PointerIcon.TYPE_VERTICAL_DOUBLE_ARROW
+    }
+)
+
 /** The tab being drawn, with the core state its panes show. */
 private class TabRef(val spaceId: String, val tab: Tab, val state: WorkspaceState.Ready)
 
@@ -205,7 +227,8 @@ private class PaneScope(
     val controls: Controls,
     val host: PaneHost?,
     val terminals: MutableMap<String, PaneTerminal>,
-    focus: PaneFocusState
+    focus: PaneFocusState,
+    val onDragging: (Axis?) -> Unit
 ) {
     val spaceId = ref.spaceId
     val tab = ref.tab
@@ -236,7 +259,7 @@ private class PaneScope(
         }
         val content: @Composable (Int, PaneNode, Modifier) -> Unit = { index, child, childModifier ->
             if (index > 0) {
-                Divider(horizontal, Modifier.testTag("divider-${split.id}-${index - 1}"), { deltaPx ->
+                Divider(split.axis, Modifier.testTag("divider-${split.id}-${index - 1}"), { deltaPx ->
                     weights = PaneLayout.dragDivider(weights, index - 1, deltaPx.toDouble() / lengthPx)
                 }) { controls.actions.resizeSplit(spaceId, tab.id, split.id, weights) }
             }
@@ -260,7 +283,8 @@ private class PaneScope(
     private fun ColumnScope.weighted(weight: Double) = Modifier.weight(weight.toFloat().coerceAtLeast(MIN_WEIGHT))
 
     @Composable
-    private fun Divider(horizontal: Boolean, modifier: Modifier, onDrag: (Float) -> Unit, onDragEnd: () -> Unit) {
+    private fun Divider(axis: Axis, modifier: Modifier, onDrag: (Float) -> Unit, onDragEnd: () -> Unit) {
+        val horizontal = axis == Axis.ROW
         val drag by rememberUpdatedState(onDrag)
         val end by rememberUpdatedState(onDragEnd)
         val draggable = rememberDraggableState { drag(it) }
@@ -270,10 +294,15 @@ private class PaneScope(
                     if (horizontal) Modifier.width(DIVIDER).fillMaxHeight() else Modifier.height(DIVIDER).fillMaxWidth()
                 )
                 .background(MaterialTheme.colorScheme.outlineVariant)
+                .pointerHoverIcon(dividerIcon(axis))
                 .draggable(
                     draggable,
                     if (horizontal) Orientation.Horizontal else Orientation.Vertical,
-                    onDragStopped = { end() }
+                    onDragStarted = { onDragging(axis) },
+                    onDragStopped = {
+                        onDragging(null)
+                        end()
+                    }
                 )
         )
     }

@@ -3,6 +3,7 @@ package io.github.totocastaldi.herdrdesktop.coreclient.workspace
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -59,13 +60,14 @@ class PaneEditsTest {
     }
 
     @Test
-    fun `closing the last pane closes the tab`() = runTest {
+    fun `closing the last pane closes the tab, and the last tab closes the space`() = runTest {
         val (spaceId, tab) = firstTab()
         val pane = PaneLayout.leaves(tab.root).single()
 
         val after = client.closePane(spaceId, tab.id, pane.id).workspace
 
-        assertTrue(after.space(spaceId)!!.tabs.isEmpty())
+        assertNull(after.space(spaceId))
+        assertNull(WorkspaceCodec.decode(core.docValue()).space(spaceId))
         assertFalse("t1" in core.terminals)
     }
 

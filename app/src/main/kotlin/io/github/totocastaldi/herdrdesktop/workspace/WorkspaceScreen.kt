@@ -184,10 +184,15 @@ interface WorkspaceActions : PaneActions {
 }
 
 /**
- * The window's keyboard shortcuts and the machine the status bar names while the screen shows no space
- * ([noSpaceMachine], REQ-WS-005).
+ * The window's keyboard shortcuts, the machine the status bar names while the screen shows no space
+ * ([noSpaceMachine], REQ-WS-005) and what the window does when the machine's last space closes (REQ-WS-001).
  */
-class WindowOptions(val keyboard: KeyboardLink = KeyboardLink(), val noSpaceMachine: String? = null)
+class WindowOptions(
+    val keyboard: KeyboardLink = KeyboardLink(),
+    val noSpaceMachine: String? = null,
+    /** The space shown was the machine's last one and it closed: the window may show another machine's. */
+    val onLastSpaceClosed: () -> Unit = {}
+)
 
 /**
  * What the screen shares with the rest of its window: the agents sidebar, the window itself and how its panes
@@ -215,9 +220,10 @@ fun WorkspaceContent(
     links: WorkspaceLinks = WorkspaceLinks()
 ) {
     var selectedSpace by rememberSaveable { mutableStateOf<String?>(null) }
+    val shown = shownSpace(state, selectedSpace, links.window.onLastSpaceClosed) { selectedSpace = it }
     if (state is WorkspaceState.Ready && state.workspace.spaces.isEmpty()) {
         // No space to show: the window's message takes the whole main part, without the bar above (REQ-WS-001).
-        ReadyContent(machineName, state, actions, links, selectedSpace) { selectedSpace = it }
+        ReadyContent(machineName, state, actions, links, shown) { selectedSpace = it }
         return
     }
     Surface(Modifier.fillMaxSize()) {
@@ -245,7 +251,7 @@ fun WorkspaceContent(
                 )
 
                 is WorkspaceState.Ready ->
-                    ReadyContent(machineName, state, actions, links, selectedSpace) { selectedSpace = it }
+                    ReadyContent(machineName, state, actions, links, shown) { selectedSpace = it }
             }
         }
     }
@@ -295,7 +301,7 @@ private fun ReadyContent(
         }
     }
 
-    val space = spaces.firstOrNull { it.id == selectedSpace } ?: spaces.firstOrNull()
+    val space = spaces.firstOrNull { it.id == selectedSpace }
     LaunchedEffect(space?.id) { agents.reports.onSpace(space?.id) }
     val tab = space?.let { s -> s.tabs.firstOrNull { it.id == selectedTabs[s.id] } ?: s.tabs.firstOrNull() }
     val peek = agents.peek.request

@@ -4,6 +4,7 @@ import io.github.totocastaldi.herdrdesktop.coreclient.protocol.RpcException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -73,12 +74,25 @@ class WorkspaceClientTest {
 
     @Test
     fun `closing a tab whose terminal is already gone still succeeds`() = runTest {
-        val space = client.createSpace().workspace.spaces.single()
-        core.terminals.clear()
+        val spaceId = client.createSpace().workspace.spaces.single().id
+        val second = client.createTab(spaceId, null).workspace.space(spaceId)!!.tabs[1]
+        core.terminals.remove("t2")
 
-        client.closeTab(space.id, space.tabs.single().id)
+        client.closeTab(spaceId, second.id)
 
-        assertTrue(WorkspaceCodec.decode(core.docValue()).space(space.id)!!.tabs.isEmpty())
+        assertEquals(1, WorkspaceCodec.decode(core.docValue()).space(spaceId)!!.tabs.size)
+    }
+
+    @Test
+    fun `closing the last tab of a space closes the space, as closing it from its menu does`() = runTest {
+        val first = client.createSpace().workspace.spaces.single()
+        client.createSpace()
+
+        val after = client.closeTab(first.id, first.tabs.single().id).workspace
+
+        assertNull(after.space(first.id))
+        assertNull(WorkspaceCodec.decode(core.docValue()).space(first.id))
+        assertEquals(setOf("t2"), core.terminals.keys)
     }
 
     @Test

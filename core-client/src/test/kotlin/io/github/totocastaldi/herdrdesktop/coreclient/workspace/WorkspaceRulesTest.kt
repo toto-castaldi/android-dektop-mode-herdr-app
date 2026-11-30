@@ -103,6 +103,14 @@ class WorkspaceRulesTest {
     }
 
     @Test
+    fun `removing the last tab of a space removes the space`() {
+        val one = WorkspaceEdits.removeTab(ws, "a", "a2")
+
+        assertEquals(listOf("b", "c"), WorkspaceEdits.removeTab(one, "a", "a1").spaces.map { it.id })
+        assertEquals(one, WorkspaceEdits.removeTab(one, "a", "zz"))
+    }
+
+    @Test
     fun `edits of ids that no longer exist change nothing`() {
         assertEquals(ws, WorkspaceEdits.renameSpace(ws, "zz", "x"))
         assertEquals(ws, WorkspaceEdits.moveSpace(ws, "zz", 0))
