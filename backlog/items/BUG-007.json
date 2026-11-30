@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "Bug",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "fix/BUG-007-tab-nome-lungo-troncata",
   "dependencies": [],
   "requirements": [
     "REQ-WS-001",
@@ -26,5 +27,7 @@
     "Una tab con un nome molto lungo termina con i puntini, non supera la larghezza massima prevista e non nasconde le tab successive.",
     "Test di regressione: WorkspaceContentTest#longTabNamesAreTruncated passa sul Pixel 11 Pro, insieme al resto di WorkspaceContentTest.",
     "Verificato sul Pixel 11 Pro in Desktop Mode con una tab il cui agente ha un nome molto lungo."
-  ]
+  ],
+  "outcome": "Causa: il vincolo del test, non l'app. La tab è già limitata da widthIn(max = 220.dp), ma Compose arrotonda il limite a pixel interi: in Desktop Mode sul monitor esterno la densità è 0,825, 220 dp = 181,5 px diventano 182 px, che il test rileggeva come 220,6 dp > 220 dp. Corretto WorkspaceContentTest#longTabNamesAreTruncated: confronta la larghezza in pixel con 220.dp.roundToPx(), usa una tab senza nome il cui agente (working, con indicatore di stato) ha un nome molto lungo e verifica anche che il testo sia troncato con i puntini (isLineEllipsized) e che la tab successiva resti visibile. Nessuna modifica all'app. Verificato sul Pixel 11 Pro in Desktop Mode (monitor esterno 2560x1080): WorkspaceContentTest 13/13 con am instrument -w e HerdrTestRunner dopo install -r; screenshot del display esterno durante il test: tab con pallino di stato e 'agente-con-un-nome-m…', tab logs e + Tab visibili. Gate di chiusura superato.",
+  "closed_at": "2026-11-30"
 }
