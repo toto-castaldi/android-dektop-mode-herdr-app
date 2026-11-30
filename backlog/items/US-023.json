@@ -1,0 +1,35 @@
+{
+  "id": "US-023",
+  "title": "Messaggio al centro quando nessuno spazio è aperto",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "US-021"
+  ],
+  "requirements": [
+    "REQ-WS-001",
+    "REQ-WS-004"
+  ],
+  "design_references": [
+    "design/context",
+    "design/terminal",
+    "design/test-strategy"
+  ],
+  "description": "Come nell'app desktop Herdr, quando la finestra non mostra nessuno spazio (per esempio aprendo l'app senza spazi creati) la parte centrale mostra il messaggio \"No space open. Make one (Ctrl+Shift+N).\" al posto della schermata delle macchine, che con US-021 si raggiunge da Settings.",
+  "acceptance_criteria": [
+    "Quando la finestra non mostra nessuno spazio, la parte centrale mostra, centrato, il messaggio \"No space open. Make one (Ctrl+Shift+N).\" in una risorsa stringa localizzabile; la schermata delle macchine non viene più mostrata al suo posto.",
+    "Il messaggio compare all'avvio senza spazi creati e dopo la chiusura dell'ultimo spazio mostrato; il pannello laterale e la barra di stato restano visibili.",
+    "Con il messaggio mostrato, Ctrl+Shift+N crea uno spazio sulla macchina dell'ultimo spazio mostrato se è connessa, altrimenti sulla prima macchina connessa nell'ordine salvato, e alla risposta del core lo seleziona; se nessuna macchina è connessa non fa nulla.",
+    "Senza macchine configurate o connesse l'utente raggiunge la configurazione delle macchine da Settings (US-021).",
+    "Test unitari coprono la scelta della macchina per Ctrl+Shift+N (ultima mostrata connessa, prima connessa, nessuna connessa); un test strumentale verifica il messaggio senza spazi e passa sul Pixel 11 Pro.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode: all'avvio senza spazi compare il messaggio e Ctrl+Shift+N crea e apre uno spazio su un herdr-core reale.",
+    "design/context.md e design/terminal.md descrivono il messaggio e la scelta della macchina per Ctrl+Shift+N senza spazio aperto."
+  ],
+  "remarks": [
+    "Cambio di scope di v0.2.0 concordato con l'utente il 2026-11-30. Riferimento visivo: ~/tmp/screenshots/empty.png (app desktop Herdr). Sostituisce il comportamento di design per cui senza macchina aperta la finestra mostra la schermata delle macchine."
+  ]
+}
