@@ -1,0 +1,34 @@
+{
+  "id": "US-034",
+  "title": "Sezione Agents raggruppata per stato con icona, macchina, tempo e simbolo dello stato",
+  "version": "v0.2.0",
+  "epic": "EPIC-004",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-AGT-001"
+  ],
+  "design_references": [
+    "design/context",
+    "design/integrations",
+    "design/data-model",
+    "design/test-strategy"
+  ],
+  "description": "Come utente in Desktop Mode voglio che la sezione Agents del pannello laterale abbia la grafica dell'app desktop Herdr: agenti raggruppati per stato e una riga compatta per agente con icona del programma, nome, titolo del terminale, macchina, tempo e simbolo dello stato, così vedo a colpo d'occhio chi ha bisogno di me.",
+  "acceptance_criteria": [
+    "La sezione Agents raggruppa gli agenti per stato nell'ordine Needs you (Blocked), Done, Working, Idle; ogni gruppo ha un'intestazione colorata (rosso, blu, giallo, grigio) con il numero dei suoi agenti e i gruppi vuoti non compaiono; i worker restano rientrati sotto l'agente che li ha avviati.",
+    "Ogni riga mostra, in una sola linea: icona del programma, nome, in tono tenue il titolo del terminale, macchina, tempo nello stato e a destra il simbolo dello stato (punto esclamativo rosso per Needs you, indicatore che gira per Working, punto pieno blu per Done, cerchio vuoto per Idle); nome e titolo si accorciano con i puntini; indirizzo, 'no pane' e messaggio dell'agente non sono più nella riga.",
+    "Le icone dei programmi sono vettoriali originali del progetto (nessun logo di terzi, licenza compatibile con Apache-2.0): una per ciascun programma noto (almeno Claude Code, pi e Codex, riconosciuti dal programma riportato dal core) e una generica per gli altri.",
+    "Testi, intestazioni dei gruppi e descrizioni per l'accessibilità di icone e simboli sono in risorse stringa localizzabili.",
+    "Selezione, evidenziazione dell'agente corrente (US-029), Alt+Su/Alt+Giù (che seguono l'ordine mostrato), peek, tempi e aggiornamenti in tempo reale funzionano come oggi.",
+    "Test unitari per raggruppamento, ordine e scelta dell'icona e del simbolo; test strumentali sul Pixel 11 Pro adattati (PanelTest e test della sezione Agents) e passano.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con un herdr-core reale e agenti in più stati, confrontando la sezione con gli screenshot di riferimento.",
+    "design/context.md e design/integrations.md descrivono la nuova sezione Agents."
+  ],
+  "remarks": [
+    "Richiesta dall'utente il 2026-11-30, cambio di scope di v0.2.0 concordato con l'utente. Riferimento visivo: ~/tmp/screenshots/agents-done-working-idle.png, agents-needs-you.png, agents-working-idle.png (app desktop Herdr). L'icona a orologio nell'intestazione Agents degli screenshot è esclusa per scelta dell'utente: da un item a parte quando se ne conosce il comportamento. L'ordine Needs you prima di Done è dedotto dagli screenshot, che non mostrano i due gruppi insieme."
+  ]
+}

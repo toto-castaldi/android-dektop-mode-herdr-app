@@ -13,7 +13,7 @@ Terms used consistently in requirements, backlog and code.
 - **Terminale:** processo in esecuzione sul core, con il suo I/O; l'app lo mostra in un pane o in peek.
 - **Agente:** programma in un terminale che riporta il proprio stato al core.
 - **Worker:** agente avviato da un altro agente, spesso senza pane.
-- **Stato dell'agente:** Working (al lavoro), Blocked (in attesa dell'utente), Done (finito mentre l'utente guardava altrove), Idle (fermo, o finito e già visto).
+- **Stato dell'agente:** Working (al lavoro), Blocked (in attesa dell'utente; il gruppo della sidebar si chiama Needs you), Done (finito mentre l'utente guardava altrove), Idle (fermo, o finito e già visto).
 - **Pannello laterale:** colonna a sinistra della finestra con la sezione Spaces (macchine e loro spazi) sopra e la sezione Agents sotto.
 - **Sidebar degli agenti:** elenco degli agenti di tutti gli spazi delle macchine collegate, nella sezione Agents del pannello laterale.
 - **Peek:** vista temporanea di un agente senza pane, sopra la tab corrente.
