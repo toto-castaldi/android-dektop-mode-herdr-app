@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P2",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-030-puntatore-divisori-pane",
   "dependencies": [],
   "requirements": [
     "REQ-DM-003",
@@ -28,5 +29,8 @@
   ],
   "remarks": [
     "Richiesta dall'utente il 2026-11-30: sui divisori del pannello laterale il puntatore è già la doppia freccia (PanelFrame), su quelli dei pane no."
-  ]
+  ],
+  "outcome": "Panes.kt: sopra il divisore tra pane il puntatore è la doppia freccia della direzione di trascinamento (dividerIcon: TYPE_HORIZONTAL_DOUBLE_ARROW tra pane affiancati, TYPE_VERTICAL_DOUBLE_ARROW tra pane uno sopra l'altro), anche sui divisori annidati; durante il trascinamento il Box della tab, con pointerHoverIcon sempre attaccato, mostra la stessa freccia con overrideDescendants, così resta anche sopra i terminali; a fine trascinamento torna il puntatore del punto. Divisori del pannello e scrittura dei pesi a fine trascinamento invariati. design/context.md aggiornato. Test strumentale WorkspaceContentTest#paneDividersShowTheDoubleArrow (legge View.pointerIcon: hover sui due tipi di divisore, divisore annidato, freccia mantenuta durante un trascinamento col mouse fuori dal divisore, puntatore di prima dopo il rilascio, un solo resizeSplit): WorkspaceContentTest 12/12 e suite strumentale 65/65 sul Pixel 11 Pro. E2E con herdr-core reale walle (Tailscale, HC_SESSION e2e-us030, host key verificata) in Desktop Mode sul monitor esterno (display 2): PaneE2ETest 4/4, con splitDownAndDragDivider che ora trascina col mouse in una tab divisa a destra e in basso, verifica le due doppie frecce e la freccia durante il trascinamento, poi pesi scritti sul core e griglia aggiornata. PaneE2ETest.connect apre ora Settings prima di Open (rotto da US-023). Logcat senza chiavi né contenuto dei terminali; nessuna nuova dipendenza. Gate verde.",
+  "changelog": "Added: sui divisori dei pane il puntatore diventa la doppia freccia nella direzione del trascinamento",
+  "closed_at": "2026-11-30"
 }
