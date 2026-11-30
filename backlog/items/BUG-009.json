@@ -6,7 +6,8 @@
   "module": "MOD-003",
   "type": "Bug",
   "priority": "P1",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "fix/BUG-009-altgr-tastiera-italiana",
   "dependencies": [],
   "requirements": [
     "REQ-DM-002"
@@ -29,5 +30,8 @@
   ],
   "remarks": [
     "Segnalato dall'utente il 2026-11-30 (tastiera con layout italiano). Le prove sul dispositivo si fanno insieme all'utente durante l'item."
-  ]
+  ],
+  "outcome": "Causa: AndroidKeys toglieva dal testo del tasto tutti gli Alt, compreso Alt destro (AltGr), e passava Alt all'encoder, quindi AltGr+ò diventava Alt+ò (ESC ò) invece di @. Correzione: con Alt destro premuto, se il layout dà al tasto un carattere diverso con Alt destro, quel carattere è il testo e Alt non arriva all'encoder; altrimenti Alt destro resta Alt (frecce comprese, quindi BUG-008 non è toccato). Test unitari in AndroidKeysTest con un layout italiano finto (@ # [ ] { } €, Alt sinistro resta Alt, Alt destro su tasti senza carattere e sulle frecce resta Alt); test strumentale GhosttyTerminalEmulatorTest.encodesAltGrCharactersAsText sul Pixel 11 Pro: @ in legacy e in kitty keyboard (CSI > 1 u), Alt sinistro+ò resta ESC ò. Verificato dall'utente sul Pixel 11 Pro in Desktop Mode con tastiera fisica italiana e herdr-core reale (build di sviluppo): @ # [ ] { } € nella shell e in cat -v, Alt+B e Ctrl+Shift+T funzionano. Il ? che usciva come _ era il layout della tastiera fisica di Android impostato su inglese, corretto dall'utente nelle impostazioni. Gate passato; logcat senza tasti né contenuto del terminale. design/terminal.md aggiornato.",
+  "changelog": "Fixed: con la tastiera italiana i caratteri con AltGr (@ # [ ] { } €) arrivano al terminale",
+  "closed_at": "2026-11-30"
 }

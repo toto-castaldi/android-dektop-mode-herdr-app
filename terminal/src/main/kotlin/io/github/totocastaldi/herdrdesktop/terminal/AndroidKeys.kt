@@ -94,13 +94,22 @@ object AndroidKeys {
     /**
      * Key input of an Android event, or null for a key the terminal does not know. [unicodeChar] is
      * `KeyEvent.getUnicodeChar(metaState)`: the text is taken without Ctrl, Alt and Meta, so that the
-     * encoder applies them itself (Ctrl+A is the key A with text `a`).
+     * encoder applies them itself (Ctrl+A is the key A with text `a`). Right Alt is AltGr when the
+     * layout gives the key a different character with it (`@` for AltGr+ò on the Italian layout):
+     * that character is the text and Alt is dropped, otherwise right Alt is Alt like the left one.
      */
     fun input(keyCode: Int, metaState: Int, action: KeyAction, unicodeChar: (Int) -> Int): KeyInput? {
         val key = key(keyCode)
         if (key == TerminalKey.UNIDENTIFIED) return null
         val textMeta = metaState and TEXT_MODIFIERS.inv()
-        val codepoint = printable(unicodeChar(textMeta))
+        val plain = printable(unicodeChar(textMeta))
+        val altGr = if (metaState and KeyEvent.META_ALT_RIGHT_ON != 0) {
+            printable(unicodeChar(textMeta or META_ALT or KeyEvent.META_ALT_RIGHT_ON))
+        } else {
+            0
+        }
+        val isAltGr = altGr != 0 && altGr != plain
+        val codepoint = if (isAltGr) altGr else plain
         val unshifted = printable(unicodeChar(0))
         val text = if (codepoint != 0) String(Character.toChars(codepoint)) else ""
         val consumed = if (text.isNotEmpty() && codepoint != unshifted && metaState and META_SHIFT != 0) {
@@ -108,8 +117,12 @@ object AndroidKeys {
         } else {
             KeyModifiers.NONE
         }
-        return KeyInput(key, action, modifiers(metaState), text, unshifted, consumed)
+        // AltGr is not Alt: the character already carries it.
+        val modifiers = if (isAltGr) withoutAlt(modifiers(metaState)) else modifiers(metaState)
+        return KeyInput(key, action, modifiers, text, unshifted, consumed)
     }
+
+    private fun withoutAlt(mods: KeyModifiers) = KeyModifiers(mods.bits and KeyModifiers.ALT.bits.inv())
 
     /** The codepoint if it is text, 0 for control characters and dead keys. */
     private fun printable(codepoint: Int): Int = when {

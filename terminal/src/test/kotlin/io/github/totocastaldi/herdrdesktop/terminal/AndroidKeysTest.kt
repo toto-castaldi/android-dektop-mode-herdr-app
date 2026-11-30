@@ -156,4 +156,85 @@ class AndroidKeysTest {
             assertEquals(KeyModifiers.CTRL, event.modifiers)
         }
     }
+
+    /** The keys of the Italian layout that have AltGr characters, as Android's Italian key map. */
+    private fun italian(keyCode: Int): (Int) -> Int = { meta ->
+        val shift = meta and KeyEvent.META_SHIFT_ON != 0
+        val altGr = meta and KeyEvent.META_ALT_RIGHT_ON != 0
+        val chars = when (keyCode) {
+            KeyEvent.KEYCODE_SEMICOLON -> listOf('ò', 'ç', '@', '\u0000')
+            KeyEvent.KEYCODE_APOSTROPHE -> listOf('à', '°', '#', '\u0000')
+            KeyEvent.KEYCODE_LEFT_BRACKET -> listOf('è', 'é', '[', '{')
+            KeyEvent.KEYCODE_RIGHT_BRACKET -> listOf('+', '*', ']', '}')
+            KeyEvent.KEYCODE_E -> listOf('e', 'E', '€', '\u0000')
+            KeyEvent.KEYCODE_B -> listOf('b', 'B', '\u0000', '\u0000')
+            else -> listOf('\u0000', '\u0000', '\u0000', '\u0000')
+        }
+        when {
+            altGr && shift -> chars[3].code
+            altGr -> chars[2].code
+            shift -> chars[1].code
+            else -> chars[0].code
+        }
+    }
+
+    private val altGr = KeyEvent.META_ALT_ON or KeyEvent.META_ALT_RIGHT_ON
+
+    private fun italianInput(keyCode: Int, meta: Int) =
+        AndroidKeys.input(keyCode, meta, KeyAction.PRESS, italian(keyCode))!!
+
+    @Test
+    fun `altgr with o grave gives at as text without alt`() {
+        val at = italianInput(KeyEvent.KEYCODE_SEMICOLON, altGr)
+
+        assertEquals(TerminalKey.SEMICOLON, at.key)
+        assertEquals("@", at.text)
+        assertEquals('ò'.code, at.unshiftedCodepoint)
+        assertEquals(KeyModifiers.NONE, at.modifiers)
+        assertEquals(KeyModifiers.NONE, at.consumedModifiers)
+    }
+
+    @Test
+    fun `every altgr character of the italian layout is text`() {
+        val cases = mapOf(
+            KeyEvent.KEYCODE_APOSTROPHE to "#",
+            KeyEvent.KEYCODE_LEFT_BRACKET to "[",
+            KeyEvent.KEYCODE_RIGHT_BRACKET to "]",
+            KeyEvent.KEYCODE_E to "€"
+        )
+        for ((code, text) in cases) {
+            val event = italianInput(code, altGr)
+            assertEquals(text, event.text)
+            assertEquals(KeyModifiers.NONE, event.modifiers)
+        }
+    }
+
+    @Test
+    fun `shift and altgr give braces with shift consumed`() {
+        val open = italianInput(KeyEvent.KEYCODE_LEFT_BRACKET, altGr or shift)
+        val close = italianInput(KeyEvent.KEYCODE_RIGHT_BRACKET, altGr or shift)
+
+        assertEquals("{", open.text)
+        assertEquals("}", close.text)
+        assertEquals(KeyModifiers.SHIFT, open.modifiers)
+        assertEquals(KeyModifiers.SHIFT, open.consumedModifiers)
+    }
+
+    @Test
+    fun `left alt stays alt on a key with an altgr character`() {
+        val altO = italianInput(KeyEvent.KEYCODE_SEMICOLON, alt)
+
+        assertEquals("ò", altO.text)
+        assertEquals(KeyModifiers.ALT, altO.modifiers)
+    }
+
+    @Test
+    fun `right alt is alt on a key without an altgr character and on arrows`() {
+        val altB = italianInput(KeyEvent.KEYCODE_B, altGr)
+        val altUp = AndroidKeys.input(KeyEvent.KEYCODE_DPAD_UP, altGr, KeyAction.PRESS) { 0 }!!
+
+        assertEquals("b", altB.text)
+        assertEquals(KeyModifiers.ALT, altB.modifiers)
+        assertEquals(KeyModifiers.ALT, altUp.modifiers)
+    }
 }

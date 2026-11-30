@@ -118,6 +118,25 @@ class GhosttyTerminalEmulatorTest {
         assertEquals("ESC[1;8C", key(TerminalKey.ARROW_RIGHT, ctrl + alt + shift))
     }
 
+    /** AltGr characters (BUG-009) are text in legacy and kitty encoding; left Alt stays Alt. */
+    @Test
+    fun encodesAltGrCharactersAsText() {
+        val altGr = android.view.KeyEvent.META_ALT_ON or android.view.KeyEvent.META_ALT_RIGHT_ON
+        val altLeft = android.view.KeyEvent.META_ALT_ON or android.view.KeyEvent.META_ALT_LEFT_ON
+        val italianO: (Int) -> Int = { meta ->
+            if (meta and android.view.KeyEvent.META_ALT_RIGHT_ON != 0) '@'.code else 'ò'.code
+        }
+        val at = AndroidKeys.input(android.view.KeyEvent.KEYCODE_SEMICOLON, altGr, KeyAction.PRESS, italianO)!!
+        val altO = AndroidKeys.input(android.view.KeyEvent.KEYCODE_SEMICOLON, altLeft, KeyAction.PRESS, italianO)!!
+
+        assertEquals("@", terminal.encodeKey(at).visible())
+        assertEquals("ESCò", terminal.encodeKey(altO).visible())
+
+        write("\u001b[>1u")
+
+        assertEquals("@", terminal.encodeKey(at).visible())
+    }
+
     @Test
     fun resizeChangesTheGrid() {
         terminal.resize(TerminalSize(columns = 10, rows = 3), cellWidthPx = 9, cellHeightPx = 18)
