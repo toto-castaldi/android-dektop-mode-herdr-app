@@ -1,11 +1,16 @@
 package io.github.totocastaldi.herdrdesktop.workspace
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,8 +19,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.totocastaldi.herdrdesktop.R
@@ -31,6 +39,9 @@ object StatusBarTags {
     const val MACHINE = "status-bar-machine"
     const val BRANCH = "status-bar-branch"
     const val AGENTS = "status-bar-agents"
+    const val MACHINE_ICON = "status-bar-machine-icon"
+    const val BRANCH_ICON = "status-bar-branch-icon"
+    const val AGENTS_ICON = "status-bar-agents-icon"
 }
 
 /** Reads the git branch of folder `cwd` of terminal `address`; null when there is none. */
@@ -61,8 +72,9 @@ object StatusBarModel {
 /**
  * The informative bar at the bottom of the window's main part (REQ-WS-005): the machine of the open space (or,
  * without one, of the last space shown; none when null), the git branch of the foreground pane's folder (read
- * again when the pane or its folder change, hidden when there is none) and the total number of agents. It offers
- * no commands and writes nothing to the core.
+ * again when the pane or its folder change, hidden with its icon when there is none) and the total number of agents,
+ * each after a small muted icon (server, branch, dot) and in this order from the left. It offers no commands and
+ * writes nothing to the core.
  */
 @Composable
 internal fun StatusBar(machineName: String?, foreground: Pair<String, String>?, link: StatusLink) {
@@ -73,37 +85,75 @@ internal fun StatusBar(machineName: String?, foreground: Pair<String, String>?, 
     }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).testTag(StatusBarTags.BAR),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(GROUP_GAP),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val style = MaterialTheme.typography.labelMedium
         machineName?.let {
-            Text(
+            StatusGroup(
+                { StatusIcon(R.drawable.ic_server, R.string.status_machine_icon, StatusBarTags.MACHINE_ICON) },
                 stringResource(R.string.status_machine, it),
-                style = style,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag(StatusBarTags.MACHINE)
+                StatusBarTags.MACHINE
             )
         }
-        // The branch takes the free width, so that the agents stay at the right end.
-        Box(Modifier.weight(1f)) {
-            branch?.let {
-                Text(
-                    stringResource(R.string.status_branch, it),
-                    style = style,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag(StatusBarTags.BRANCH)
-                )
-            }
+        branch?.let {
+            StatusGroup(
+                { StatusIcon(R.drawable.ic_git_branch, R.string.status_branch_icon, StatusBarTags.BRANCH_ICON) },
+                stringResource(R.string.status_branch, it),
+                StatusBarTags.BRANCH
+            )
         }
-        Text(
+        StatusGroup(
+            { AgentsDot() },
             pluralStringResource(R.plurals.status_agents, link.agents, link.agents),
-            style = style,
-            maxLines = 1,
-            modifier = Modifier.testTag(StatusBarTags.AGENTS)
+            StatusBarTags.AGENTS,
+            shrinks = false
         )
+    }
+}
+
+private val GROUP_GAP = 16.dp
+private val ICON_SIZE = 14.dp
+private val DOT_SIZE = 6.dp
+
+/** One group of the bar: a small icon followed by its muted text, which is ellipsized when it [shrinks]. */
+@Composable
+private fun RowScope.StatusGroup(icon: @Composable () -> Unit, text: String, tag: String, shrinks: Boolean = true) {
+    Row(
+        if (shrinks) Modifier.weight(1f, fill = false) else Modifier,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        icon()
+        Text(
+            text,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.testTag(tag)
+        )
+    }
+}
+
+@Composable
+private fun StatusIcon(drawable: Int, description: Int, tag: String) {
+    Icon(
+        painterResource(drawable),
+        contentDescription = stringResource(description),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(ICON_SIZE).testTag(tag)
+    )
+}
+
+/** The dot before the number of agents, centred in the same box as the other icons. */
+@Composable
+private fun AgentsDot() {
+    val description = stringResource(R.string.status_agents_icon)
+    Box(
+        Modifier.size(ICON_SIZE).semantics { contentDescription = description }.testTag(StatusBarTags.AGENTS_ICON),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.size(DOT_SIZE).background(MaterialTheme.colorScheme.onSurfaceVariant, CircleShape))
     }
 }
 

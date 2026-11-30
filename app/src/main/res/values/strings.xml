@@ -178,7 +178,10 @@
     <string name="agents_title">Agents</string>
     <string name="agents_none">No agents on the connected machines.</string>
     <string name="status_machine">%1$s</string>
-    <string name="status_branch">branch %1$s</string>
+    <string name="status_branch">%1$s</string>
+    <string name="status_machine_icon">machine</string>
+    <string name="status_branch_icon">git branch</string>
+    <string name="status_agents_icon">agents</string>
     <plurals name="status_agents">
         <item quantity="one">%1$d agent</item>
         <item quantity="other">%1$d agents</item>

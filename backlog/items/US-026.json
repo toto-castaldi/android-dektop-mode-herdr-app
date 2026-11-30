@@ -6,7 +6,8 @@
   "module": "MOD-001",
   "type": "User Story",
   "priority": "P1",
-  "status": "Todo",
+  "status": "Done",
+  "branch": "us/US-026-spazio-si-chiude-con-ultima-tab",
   "dependencies": [],
   "requirements": [
     "REQ-WS-001",
@@ -30,5 +31,8 @@
   ],
   "remarks": [
     "Cambio di scope di v0.2.0 concordato con l'utente il 2026-11-30: cambia la regola di BUG-005 per cui lo spazio restava senza tab. Emerso dal dogfooding sul Pixel 11 Pro (exit nell'unico terminale di uno spazio di crilin)."
-  ]
+  ],
+  "outcome": "Togliere l'ultima tab di uno spazio toglie anche lo spazio nella stessa scrittura del documento herdr-desktop-android (WorkspaceEdits.removeTab): vale per la chiusura manuale della tab (menu o scorciatoia), per la chiusura dell'ultimo pane e per l'adozione che toglie i pane dei terminali terminati, anche alla lettura di una nuova sessione; senza sessione nulla si chiude. La finestra mostra poi lo spazio precedente sulla stessa macchina, se non c'è il successivo (nuovo primo), se la macchina non ha più spazi il primo spazio della prima altra macchina connessa nell'ordine salvato, altrimenti lo stato senza spazi (SpaceAfterClose, shownSpace in WorkspaceContent, WindowOptions.onLastSpaceClosed in MainActivity); REQ-WS-001 aggiornato con la regola concordata per il primo spazio. Test unitari: WorkspaceRulesTest, WorkspaceClientTest (ultima tab chiusa a mano), PaneEditsTest (ultimo pane), WorkspaceAdoptionTest (terminale terminato, terminato ad app chiusa alla nuova sessione, sessione persa), SpaceAfterCloseTest (precedente, successivo, altra macchina, nessuno). Verificato sul Pixel 11 Pro in Desktop Mode (display esterno 2) con herdr-core reale su walle (sessione separata): PaneE2ETest#lastTabClosesTheSpaceAndTheWindowShowsTheExpectedOne (exit nell'unico terminale di B mostra A, chiusura manuale dell'ultima tab di C mostra A, chiusura del primo spazio mostra il successivo D, exit nell'ultimo spazio porta a un'altra macchina connessa o al messaggio senza spazi), PaneE2ETest completo 5 test OK, WorkspaceE2ETest 2 test OK; corretti in PaneE2ETest e WorkspaceE2ETest l'apertura della macchina dal dialogo Settings (rotta prima). Logcat senza chiavi, password né contenuto dei terminali. Gate verde. Design integrations.md, context.md e data-model.md aggiornati.",
+  "changelog": "Changed: chiudere l'ultima tab di uno spazio, o l'uscita del suo ultimo terminale, chiude lo spazio e la finestra passa a un altro",
+  "closed_at": "2026-11-30"
 }

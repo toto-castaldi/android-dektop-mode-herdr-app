@@ -7,10 +7,8 @@ import android.view.KeyEvent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -227,9 +225,8 @@ class WorkspaceE2ETest {
 
     private fun open() {
         rule.openMachinesSettings()
-        rule.onNode(
-            hasText(text(R.string.machine_open)) and hasAnyAncestor(hasAnyDescendant(hasText(NAME)))
-        ).performClick()
+        // By tag: with other machines configured, a match by text finds the Open buttons of all of them.
+        rule.onNodeWithTag("open-${checkNotNull(machine).id}").performClick()
         rule.onNodeWithText(text(R.string.workspace_spaces)).assertExists()
     }
 
