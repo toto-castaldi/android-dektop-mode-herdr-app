@@ -71,10 +71,12 @@ class ShortcutKeysTest {
         rule.waitForIdle()
     }
 
-    private fun key(keyCode: Int, meta: Int = 0) {
+    private fun key(keyCode: Int, meta: Int = 0, repeats: Int = 0) {
         val now = SystemClock.uptimeMillis()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, meta))
+        for (repeat in 0..repeats) {
+            instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, repeat, meta))
+        }
         instrumentation.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, meta))
         rule.waitForIdle()
     }
@@ -108,6 +110,22 @@ class ShortcutKeysTest {
     }
 
     @Test
+    fun altUpAndAltDownGoToTheAppAlsoWhileRepeatingAndTheOtherAltArrowsToTheTerminal() {
+        show()
+        key(KeyEvent.KEYCODE_DPAD_DOWN, ALT)
+        key(KeyEvent.KEYCODE_DPAD_UP, RIGHT_ALT)
+        key(KeyEvent.KEYCODE_DPAD_DOWN, ALT, repeats = 2)
+        key(KeyEvent.KEYCODE_DPAD_RIGHT, ALT)
+        key(KeyEvent.KEYCODE_DPAD_UP, ALT or SHIFT)
+
+        assertEquals(listOf("ESC[1;3C", "ESC[1;4A"), sent.toList())
+        assertEquals(
+            listOf(Shortcut.NEXT_AGENT, Shortcut.PREVIOUS_AGENT) + List(3) { Shortcut.NEXT_AGENT },
+            shortcuts.toList()
+        )
+    }
+
+    @Test
     fun helpShortcutOpensThePanel() {
         show()
         key(KeyEvent.KEYCODE_SLASH, CTRL or SHIFT)
@@ -119,5 +137,6 @@ class ShortcutKeysTest {
         const val CTRL = KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON
         const val SHIFT = KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON
         const val ALT = KeyEvent.META_ALT_ON or KeyEvent.META_ALT_LEFT_ON
+        const val RIGHT_ALT = KeyEvent.META_ALT_ON or KeyEvent.META_ALT_RIGHT_ON
     }
 }

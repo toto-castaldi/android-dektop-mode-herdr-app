@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import io.github.totocastaldi.herdrdesktop.agents.AgentKey
 import io.github.totocastaldi.herdrdesktop.agents.PaneFocus
 import io.github.totocastaldi.herdrdesktop.agents.PeekRequest
 import io.github.totocastaldi.herdrdesktop.agents.WindowSelect
@@ -26,6 +27,13 @@ class WindowView(machine: MutableState<String?>, machines: MutableState<Boolean>
     var focus by mutableStateOf<PaneFocus?>(null)
     var peek by mutableStateOf<PeekRequest?>(null)
     var select by mutableStateOf<WindowSelect?>(null)
+
+    /** The agent the keyboard is in on the open machine's screen, as it reports it; the agent shortcuts start there. */
+    var current by mutableStateOf<AgentKey?>(null)
+
+    /** The agent to start from: none while the machines' configuration is shown. */
+    val currentAgent: AgentKey?
+        get() = current.takeIf { !showMachines && it?.machineId == openMachine }
 
     /** The space highlighted in the panel: the one shown, while a machine's screen is shown. */
     val selected: SpaceSelection?

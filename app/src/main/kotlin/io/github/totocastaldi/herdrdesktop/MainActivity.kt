@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import io.github.totocastaldi.herdrdesktop.agents.AgentKey
 import io.github.totocastaldi.herdrdesktop.agents.AgentSidebar
 import io.github.totocastaldi.herdrdesktop.agents.AgentWindow
 import io.github.totocastaldi.herdrdesktop.agents.AgentWindowActions
@@ -54,6 +55,7 @@ import io.github.totocastaldi.herdrdesktop.panel.SpacesSection
 import io.github.totocastaldi.herdrdesktop.panel.createSpaceOn
 import io.github.totocastaldi.herdrdesktop.panel.rememberSpaceGroups
 import io.github.totocastaldi.herdrdesktop.workspace.AgentRequests
+import io.github.totocastaldi.herdrdesktop.workspace.ScreenReports
 import io.github.totocastaldi.herdrdesktop.workspace.WindowOptions
 import io.github.totocastaldi.herdrdesktop.workspace.WorkspaceScreen
 import io.github.totocastaldi.herdrdesktop.workspace.workspaceActions
@@ -159,6 +161,7 @@ class MainActivity : ComponentActivity() {
             },
             actionsOf = { workspaceActions(container.workspaces, it) }
         )
+        AgentShortcuts(container, view, keyboard.link)
         val slots = PanelSlots(
             spaces = { SpacesSection(rememberSpaceGroups(container), view.selected, spaces) },
             agents = {
@@ -193,10 +196,13 @@ class MainActivity : ComponentActivity() {
             view.focus,
             view.peek,
             view.select,
-            onSelected = {
-                agentWindow.selectedSpace = it
-                view.shownSpace = it
-            },
+            ScreenReports(
+                onSpace = {
+                    agentWindow.selectedSpace = it
+                    view.shownSpace = it
+                },
+                onTerminal = { view.current = it?.let { address -> AgentKey(open, address) } }
+            ),
             onSelectDone = { view.select = null }
         ) { view.peek = null }
         // One screen per machine: its selection starts from the requests, not from another machine's.

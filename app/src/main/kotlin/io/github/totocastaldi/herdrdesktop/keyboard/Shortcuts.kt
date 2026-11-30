@@ -19,16 +19,19 @@ enum class Shortcut {
     PREVIOUS_PANE,
     TOGGLE_SIDEBAR,
     HELP,
+    NEXT_AGENT,
+    PREVIOUS_AGENT,
 
     /** Not a key: the keyboard goes back to the focused pane, for example after the help panel closes. */
     REFOCUS
 }
 
 /**
- * The app's keyboard shortcuts. All of them are Ctrl+Shift with a letter or a punctuation key, and nothing else
- * held: in the legacy encoding Ctrl+Shift+letter sends the same byte as Ctrl+letter, so programs cannot tell
+ * The app's keyboard shortcuts. Almost all of them are Ctrl+Shift with a letter or a punctuation key, and nothing
+ * else held: in the legacy encoding Ctrl+Shift+letter sends the same byte as Ctrl+letter, so programs cannot tell
  * them apart anyway, while Ctrl+letter (Ctrl+C, Ctrl+D, Ctrl+Z, Ctrl+R...), Alt, Esc, Tab, function keys and
- * arrows with any modifier always reach the terminal.
+ * arrows with modifiers reach the terminal. The exception are Alt+Down and Alt+Up, which move to the next and
+ * previous agent as in the Herdr desktop app (REQ-AGT-001) and repeat while held.
  */
 object Shortcuts {
     private val bindings: Map<Int, Shortcut> = mapOf(
@@ -49,19 +52,34 @@ object Shortcuts {
         KeyEvent.KEYCODE_SLASH to Shortcut.HELP
     )
 
+    /** Alt (left or right) with an arrow and nothing else held; a held key repeats the shortcut. */
+    private val altBindings: Map<Int, Shortcut> = mapOf(
+        KeyEvent.KEYCODE_DPAD_DOWN to Shortcut.NEXT_AGENT,
+        KeyEvent.KEYCODE_DPAD_UP to Shortcut.PREVIOUS_AGENT
+    )
+
     private const val REQUIRED = KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON
     private const val FORBIDDEN = KeyEvent.META_ALT_ON or KeyEvent.META_META_ON
+    private const val ALT_FORBIDDEN = KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON or KeyEvent.META_META_ON
 
-    /** Every shortcut with its key code, in the order of the help panel. */
-    val all: List<Pair<Shortcut, Int>> = bindings.entries.map { it.value to it.key }.sortedBy { it.first.ordinal }
+    /** Every shortcut with the keys the help panel shows, in the order of the panel. */
+    val all: List<Pair<Shortcut, String>> = (
+        bindings.entries.map { it.value to label(it.key) } +
+            altBindings.entries.map { it.value to altLabel(it.key) }
+        ).sortedBy { it.first.ordinal }
 
     /**
      * The shortcut of a key going down with [keyCode] and Android [metaState], or null when the key belongs to
-     * the terminal. Repeats do not trigger it again ([repeatCount] > 0).
+     * the terminal. Repeats ([repeatCount] > 0) trigger only the agent shortcuts again.
      */
     fun match(keyCode: Int, metaState: Int, repeatCount: Int = 0): Shortcut? {
-        val held = metaState and REQUIRED == REQUIRED && metaState and FORBIDDEN == 0
-        return if (held && repeatCount == 0) bindings[keyCode] else null
+        val ctrlShift = metaState and REQUIRED == REQUIRED && metaState and FORBIDDEN == 0
+        val alt = metaState and KeyEvent.META_ALT_ON != 0 && metaState and ALT_FORBIDDEN == 0
+        return when {
+            ctrlShift && repeatCount == 0 -> bindings[keyCode]
+            alt -> altBindings[keyCode]
+            else -> null
+        }
     }
 
     /** Whether the key belongs to a shortcut, also while it repeats or goes up: then it never reaches the terminal. */
@@ -78,6 +96,18 @@ object Shortcuts {
         KeyEvent.KEYCODE_SLASH -> "/"
         else -> ('A' + (keyCode - KeyEvent.KEYCODE_A)).toString()
     }
+
+    private fun altLabel(keyCode: Int): String = if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) "Alt+Down" else "Alt+Up"
+}
+
+/**
+ * The entry [step] places after [current] in [entries], wrapping around; when [current] is absent, the first one
+ * going forward and the last one going back. Used for the agents, whose current one may not be listed.
+ */
+fun <T> stepFrom(entries: List<T>, current: T?, step: Int): T? = when {
+    entries.isEmpty() -> null
+    current !in entries -> if (step >= 0) entries.first() else entries.last()
+    else -> cycle(entries, current, step)
 }
 
 /** The entry [step] places after [current] in [entries], wrapping around; the first one when [current] is absent. */

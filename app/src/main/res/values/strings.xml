@@ -201,7 +201,7 @@
     <string name="agent_idle">Idle</string>
     <string name="shortcut_help_title">Keyboard shortcuts</string>
     <string name="shortcut_help_button">Shortcuts</string>
-    <string name="shortcut_help_terminal">All other keys go to the terminal: Ctrl+letter (Ctrl+C, Ctrl+D, Ctrl+Z, Ctrl+R…), Alt, Esc, Tab, function keys and arrows with any modifier.</string>
+    <string name="shortcut_help_terminal">All other keys go to the terminal: Ctrl+letter (Ctrl+C, Ctrl+D, Ctrl+Z, Ctrl+R…), Alt, Esc, Tab, function keys and arrows with modifiers, except Alt+Up and Alt+Down.</string>
     <string name="shortcut_new_space">New space</string>
     <string name="shortcut_close_space">Close the space</string>
     <string name="shortcut_next_space">Next space</string>
@@ -217,6 +217,8 @@
     <string name="shortcut_previous_pane">Previous pane</string>
     <string name="shortcut_toggle_sidebar">Show or hide the side panel</string>
     <string name="shortcut_help">This panel</string>
+    <string name="shortcut_next_agent">Next agent</string>
+    <string name="shortcut_previous_agent">Previous agent</string>
     <string name="desktop_mode_title">Use Desktop Mode</string>
     <string name="desktop_mode_message">Herdr Desktop works only in Android Desktop Mode, with an external monitor, keyboard and mouse. Connect the monitor and use the app there: your spaces, tabs and terminals are kept and come back as they were.</string>
 </resources>
