@@ -1,0 +1,37 @@
+{
+  "id": "US-031",
+  "title": "Opzione in Settings per la conferma di chiusura di spazi, tab e pane",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [
+    "US-021"
+  ],
+  "requirements": [
+    "REQ-WS-001",
+    "REQ-WS-004"
+  ],
+  "design_references": [
+    "design/context",
+    "design/terminal",
+    "design/configuration",
+    "design/test-strategy"
+  ],
+  "description": "Come utente in Desktop Mode voglio chiudere spazi, tab e pane senza un dialogo di conferma ogni volta, come in un terminale desktop, e poter riattivare la conferma da un'opzione nelle impostazioni se la preferisco.",
+  "acceptance_criteria": [
+    "La finestra delle impostazioni ha, oltre a Machines, la sezione General con l'opzione \"Confirm before closing spaces, tabs and panes\" (testi in risorse stringa localizzabili), disabilitata al primo avvio e dopo l'aggiornamento dell'app.",
+    "Con l'opzione disabilitata, chiudere uno spazio, una tab o un pane dal pulsante, dal menu ⋮, dal menu contestuale o con Ctrl+Shift+X, Ctrl+Shift+Q e Ctrl+Shift+W chiude subito, senza dialogo, con lo stesso effetto sul core della chiusura confermata oggi.",
+    "Con l'opzione abilitata tutte quelle chiusure chiedono conferma come oggi, e annullare non chiude nulla.",
+    "L'opzione è una preferenza locale dell'app, ricordata tra un avvio e l'altro, vale per tutte le finestre e non cambia lo stato sul core; cambiarla ha effetto subito, senza riavviare.",
+    "Le chiusure automatiche (pane il cui terminale termina sul core, spazio senza più tab) non cambiano; le altre conferme (host key, installazione e aggiornamento del core, rimozione di una macchina) restano sempre attive.",
+    "design/context.md descrive la sezione General e design/terminal.md e design/configuration.md la preferenza e il suo effetto sulle chiusure.",
+    "Test unitari per la scelta tra chiusura diretta e conferma e per il salvataggio della preferenza; test strumentale sul Pixel 11 Pro per le due modalità; i test esistenti che si aspettano il dialogo di conferma sono adattati e passano.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con un herdr-core reale: con l'opzione disabilitata pane, tab e spazio si chiudono senza dialogo; abilitandola chiedono conferma; la scelta resta dopo il riavvio dell'app."
+  ],
+  "remarks": [
+    "Richiesta dall'utente il 2026-11-30. Il nome della sezione General e il testo dell'opzione sono proposte, modificabili durante l'item."
+  ]
+}

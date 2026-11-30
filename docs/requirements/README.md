@@ -43,6 +43,7 @@ La v0.2.0 rifinisce l'uso quotidiano emerso dal dogfooding di v0.1.0 sul Pixel 1
 - Alt+Su e Alt+Giù come scorciatoie dell'app per passare all'agente precedente o successivo della sidebar, come nell'app desktop Herdr (REQ-AGT-001, REQ-DM-002).
 - Evidenziazione nel pannello laterale dello spazio mostrato insieme all'agente del pane con il focus o del peek; senza agente solo lo spazio (REQ-WS-004).
 - Puntatore a doppia freccia sui divisori dei pane, su e giù o sinistra e destra secondo la direzione del ridimensionamento (REQ-DM-003).
+- Chiusura di spazi, tab e pane senza conferma, salvo l'opzione di conferma delle chiusure abilitata nella sezione General delle impostazioni (REQ-WS-001, REQ-WS-004).
 - Apertura nel browser predefinito, con Ctrl+click, dei link stampati nel terminale: hyperlink OSC 8 e URL http/https nel testo (REQ-DM-003).
 - Chiusura automatica di uno spazio quando si chiude la sua ultima tab, a mano o per la fine del suo ultimo terminale (REQ-WS-001, REQ-WS-002).
 
