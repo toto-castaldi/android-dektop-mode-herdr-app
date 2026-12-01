@@ -48,6 +48,7 @@ La v0.2.0 rifinisce l'uso quotidiano emerso dal dogfooding di v0.1.0 sul Pixel 1
 - Chiusura automatica di uno spazio quando si chiude la sua ultima tab, a mano o per la fine del suo ultimo terminale (REQ-WS-001, REQ-WS-002).
 - Barra in alto con le sole tab dello spazio e pulsante Shortcuts spostato a destra nella barra di stato (REQ-WS-001, REQ-WS-005).
 - Sezione Agents con gli agenti raggruppati per stato (Needs you, Done, Working, Idle) e righe con icona del programma, nome, titolo del terminale, macchina, tempo e simbolo dello stato, come nell'app desktop Herdr (REQ-AGT-001).
+- Freccia accanto a ogni macchina della sezione Spaces per espanderne o comprimerne gli spazi, con lo stato ricordato tra un avvio e l'altro (REQ-WS-004).
 - Macchina "This device" opzionale, mostrata solo con l'opzione "Use this device" abilitata nella sezione Machines delle impostazioni (REQ-CONN-002).
 
 ### Out of scope for v0.2.0

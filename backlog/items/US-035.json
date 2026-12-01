@@ -1,0 +1,32 @@
+{
+  "id": "US-035",
+  "title": "Espandere e comprimere gli spazi di una macchina nel pannello laterale",
+  "version": "v0.2.0",
+  "epic": "EPIC-003",
+  "module": "MOD-001",
+  "type": "User Story",
+  "priority": "P2",
+  "status": "Todo",
+  "dependencies": [],
+  "requirements": [
+    "REQ-WS-004"
+  ],
+  "design_references": [
+    "design/context",
+    "design/test-strategy"
+  ],
+  "description": "Come utente in Desktop Mode con più macchine voglio espandere o comprimere gli spazi di ciascuna macchina nella sezione Spaces del pannello laterale, come nell'app desktop Herdr, così tengo in vista solo le macchine su cui sto lavorando.",
+  "acceptance_criteria": [
+    "Ogni macchina della sezione Spaces ha a destra, dopo il '+' e il cerchio di stato, una freccia: verso il basso quando la macchina è espansa, verso destra quando è compressa; cliccarla (o cliccare la riga della macchina) alterna i due stati.",
+    "Una macchina compressa non mostra i suoi spazi; espansa li mostra come oggi. Le macchine sono espanse finché l'utente non le comprime; '+' e cerchio di stato funzionano in entrambi gli stati.",
+    "Se lo spazio mostrato nella finestra appartiene a una macchina compressa, la riga della macchina è evidenziata al posto dello spazio nascosto; creare uno spazio con '+' o Ctrl+Shift+N su una macchina compressa la espande.",
+    "Lo stato espanso o compresso di ogni macchina è una preferenza locale dell'app, ricordata tra un avvio e l'altro e dimenticata quando la macchina viene rimossa; non cambia nulla sul core.",
+    "La freccia ha descrizioni per l'accessibilità ('expand'/'collapse' con il nome della macchina) in risorse stringa localizzabili.",
+    "Test unitari per lo stato e la sua persistenza; test strumentale sul Pixel 11 Pro che comprime ed espande una macchina e passa.",
+    "Verificato sul Pixel 11 Pro in Desktop Mode con almeno due macchine reali, confrontando la sezione con lo screenshot di riferimento.",
+    "design/context.md descrive l'espansione e la compressione delle macchine nella sezione Spaces."
+  ],
+  "remarks": [
+    "Richiesta dall'utente il 2026-12-01, cambio di scope di v0.2.0 concordato con l'utente. Riferimento visivo: ~/tmp/screenshots/sapces-grouping-spaces.png (app desktop Herdr). Evidenziazione della macchina compressa ed espansione alla creazione di uno spazio sono scelte proposte, non visibili nello screenshot. La riga 'New space there' sotto una macchina senza spazi, presente nello screenshot, non fa parte di questo item."
+  ]
+}
